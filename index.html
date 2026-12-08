@@ -190,7 +190,7 @@ const ITEMS=[
  {id:'tape',n:"'Summer '94 Jams' mixtape",r:1,s:'cassette',c:['#1d1d1d','#fff'],d:"Handwritten label. Side B is all slow songs. Gross. Keeping it.",at:'glove visor under trunk'},
  {id:'pogs',n:'Stack of pogs and a slammer',r:1,s:'pog',c:['#13968f','#ffc93c'],d:"The slammer is a heavy metal one with a skull. Instant classic.",at:'back between trunk'},
  {id:'ball',n:'Super bouncy ball',r:1,s:'ball',c:['#7b3fe4','#ffc93c'],d:"Bounced it once on the gravel and it went over the shop.",at:'under back trunk'},
- {id:'mealtoy',n:'Kids meal toy (still sealed!)',r:1,s:'toy',c:['#e33d3d'],d:"Never opened. Still in the crinkly bag. A rare specimen.",at:'back under trunk'},
+ {id:'mealtoy',n:'Kids meal dino toy (still sealed!)',r:1,s:'toy',c:['#45c43a'],d:"A green dino hugging an orange star, still sealed in the crinkly bag. A rare specimen.",at:'back under trunk'},
  {id:'card',n:'1989 rookie baseball card',r:1,s:'card',c:['#c62f2f'],d:"Bent corner, but Dad says it might still be worth something.",at:'visor glove back'},
  {id:'slap',n:'Slap bracelet',r:1,s:'slap',c:['#ff4f8b','#20c0b0'],d:"Leopard print. SLAP. Now it's on my wrist forever.",at:'back between'},
  {id:'troll',n:'Neon-haired troll doll',r:1,s:'troll',c:['#17c98a'],d:"Green hair taller than its whole body. It's staring at me.",at:'back visor trunk'},
@@ -291,7 +291,21 @@ function icon(it,sil){
   case 'cassette': R(-38,-25,76,50,5,a,K); R(-30,-19,60,20,3,b); T("SUMMER '94",0,-9,10,'#d33'); R(-18,4,36,14,6,'#555'); C(-10,11,5,'#eee'); C(10,11,5,'#eee'); break;
   case 'pog': C(14,12,24,'#8f979e',K); C(14,12,14,null,'#5d6369',3); C(-6,-4,28,a,K); C(-6,-4,19,b,K,2); for(let i=0;i<3;i++){x.beginPath();x.arc(-6,-4,4+i*5,i,i+3.5);x.strokeStyle=K;x.lineWidth=2.5;x.stroke();} break;
   case 'ball': C(0,0,28,a,K); x.save(); x.beginPath(); x.arc(0,0,27,0,7); x.clip(); L([[-30,-10],[30,6]],b,8); L([[-30,10],[30,26]],'#ff4f8b',6); x.restore(); C(-10,-12,6,'#fff8'); break;
-  case 'toy': R(-30,-36,60,72,8,'rgba(225,235,245,.75)',K); C(0,-10,11,'#ffd34a',K,2); R(-11,0,22,22,4,a,K,2); C(-4,-12,2,K); C(4,-12,2,K); L([[-14,-30],[14,-30]],'#fff',3); break;
+  case 'toy': { // green kids-meal dino hugging an orange star, still sealed in its crinkly bag
+   const G='#45c43a', O='#f07a1e', Y='#f6d834', E=(X,Y2,rx,ry,rot,f,s,lw)=>{x.beginPath(); x.ellipse(X,Y2,rx,ry,rot||0,0,Math.PI*2); if(f){x.fillStyle=f;x.fill()} if(s){x.strokeStyle=s;x.lineWidth=lw||2.5;x.stroke()}};
+   R(-36,-42,72,84,9,'rgba(222,234,246,.6)',K);
+   P([[-9,16],[-31,31],[-27,24],[-11,8]],G,K);
+   R(-17,15,12,17,5,G,K); R(5,15,12,17,5,G,K); R(-21,29,18,7,3,G,K); R(3,29,18,7,3,G,K);
+   E(0,7,17,20,0,G,K); E(3,11,8,13,0,Y); C(-11,21,5,O); C(15,6,3.5,O);
+   R(-7,-22,14,18,6,G,K); E(5,-26,15,10,-.12,G,K);
+   C(-3,-33,4.2,'#fff',K,1.5); C(8,-34,4.2,'#fff',K,1.5); C(-2.4,-32.4,2,'#1b3c8c'); C(8.6,-33.4,2,'#1b3c8c');
+   x.beginPath(); x.arc(-3,-33,4.2,Math.PI*1.1,Math.PI*1.9); x.strokeStyle=O; x.lineWidth=2.5; x.stroke(); x.beginPath(); x.arc(8,-34,4.2,Math.PI*1.1,Math.PI*1.9); x.stroke();
+   C(14,-27,1.3,K); C(17,-26,1.3,K); x.beginPath(); x.arc(5,-24,9,.25,1.1); x.strokeStyle=K; x.lineWidth=1.8; x.stroke();
+   R(4,-19,4.5,5.5,1,'#fff',K,1.3); R(9,-19.5,4.5,5.5,1,'#fff',K,1.3);
+   const st=[]; for(let i=0;i<10;i++){ const r2=i%2?4.6:10, an=-Math.PI/2+i*Math.PI/5; st.push([2+Math.cos(an)*r2,-1+Math.sin(an)*r2]); } P(st,O,K);
+   C(-8,1,3.6,G,K,1.5); C(12,1,3.6,G,K,1.5);
+   L([[-28,-34],[-28,-12]],'rgba(255,255,255,.85)',3); L([[-36,-36],[36,-36]],'rgba(255,255,255,.7)',2);
+   break; }
   case 'card': R(-26,-36,52,72,4,'#fff',K); R(-20,-30,40,42,2,a); C(0,-16,7,'#f1c08f'); R(-8,-8,16,18,3,'#fff'); R(-20,16,40,14,2,'#ffc93c',K,2); T('ROOKIE',0,23,10,K); break;
   case 'slap': x.beginPath(); x.ellipse(0,0,32,20,0,0,Math.PI*2); x.strokeStyle=K; x.lineWidth=16; x.stroke(); x.strokeStyle=a; x.lineWidth=11; x.stroke(); x.setLineDash([5,6]); x.strokeStyle=b; x.lineWidth=7; x.stroke(); x.setLineDash([]); break;
   case 'troll': P([[-16,-6],[-22,-38],[-8,-24],[0,-44],[8,-24],[22,-38],[16,-6]],a,K); R(-14,10,28,26,8,'#f1c08f',K); C(0,0,15,'#f1c08f',K); C(-5,-2,3,K); C(5,-2,3,K); C(0,5,3.5,'#e59a7a'); break;
