@@ -202,7 +202,7 @@ const ITEMS=[
  {id:'handheld',n:'Handheld video game',r:2,s:'handheld',c:['#bcbcb4'],d:"The batteries still work! Got to level 3 before supper.",at:'back trunk under'},
  {id:'vpet',n:'Virtual pet keychain',r:2,s:'egg',c:['#9fd7ff'],d:"The little pet on the screen... did not make it. Pressed reset.",at:'back between'},
  {id:'walkman',n:'Portable cassette player',r:2,s:'walkman',c:['#3a6ea5'],d:"With the foam headphones! Auto-reverse and everything.",at:'glove trunk back'},
- {id:'photo',n:'Instant photo of a dog',r:2,s:'photo',c:['#a0662f'],d:"Somebody's good dog. Looks a lot like Rusty, honestly.",at:'visor glove'},
+ {id:'photo',n:'Instant photo of a dog',r:2,s:'photo',c:['#a0662f'],d:"Somebody's good dog. Looks a lot like Dusty, honestly.",at:'visor glove'},
  {id:'bear',n:'Bean-bag bear with heart tag',r:2,s:'bear',c:['#7a4a9e'],d:"Tag still on! Mom says never cut off the tag. Never.",at:'back trunk'},
  {id:'twobuck',n:'Two-dollar bill',r:2,s:'bill',c:['#9ac49a','$2'],d:"A real two-dollar bill! Into the piggy bank it goes.",at:'visor glove under',cash:200},
  {id:'cd',n:'Music CD in a cracked case',r:2,s:'cd',c:['#d8dde3'],d:"The case is busted but the CD is fine. It skips on track 4.",at:'visor glove trunk'},
@@ -579,13 +579,17 @@ function animPerson(p,speed,dt,reach){
  else { u.parts.A[0].rotation.x=-Math.sin(u.ph)*.65*amt; u.parts.A[1].rotation.x=Math.sin(u.ph)*.65*amt; }
 }
 function makeDog(){
- const g=new THREE.Group(), c='#b26b33', d='#7a4520';
- box(.75,.32,.3,c,0,.45,0,g); const head=new THREE.Group(); head.position.set(.45,.68,0); g.add(head);
- box(.3,.28,.26,c,0,0,0,head); box(.18,.13,.16,'#d9a46d',.2,-.06,0,head); box(.05,.05,.05,'#111',.3,-.02,0,head,{cast:false});
- [-1,1].forEach(s=>{box(.08,.16,.06,d,-.02,.12,s*.12,head,{rz:.3}); box(.03,.04,.02,'#111',.12,.05,s*.08,head,{cast:false});});
- const tail=new THREE.Group(); tail.position.set(-.38,.55,0); g.add(tail); box(.3,.07,.07,d,-.13,.06,0,tail,{rz:-.6});
- const legs=[]; [[.27,.1],[.27,-.1],[-.27,.1],[-.27,-.1]].forEach(p=>{const l=new THREE.Group(); l.position.set(p[0],.32,p[1]); g.add(l); box(.08,.32,.08,c,0,-.16,0,l); legs.push(l);});
- g.userData={head,tail,legs,ph:0};
+ // Dusty: a buff cocker spaniel with long feathered ears and a short docked tail
+ const g=new THREE.Group(), c='#d9a35b', d='#b97f3c', lt='#ecc58a';
+ box(.6,.33,.32,c,0,.47,0,g); box(.5,.1,.36,d,-.02,.3,0,g,{cast:false}); box(.14,.26,.3,d,.27,.4,0,g);
+ const head=new THREE.Group(); head.position.set(.38,.74,0); g.add(head);
+ box(.27,.27,.26,c,0,0,0,head); box(.2,.08,.22,c,-.01,.15,0,head);
+ box(.16,.13,.17,lt,.19,-.07,0,head); box(.05,.05,.07,'#2a1a10',.28,-.03,0,head,{cast:false}); box(.08,.03,.08,'#a8524a',.22,-.14,0,head,{cast:false});
+ [-1,1].forEach(s=>{ box(.04,.05,.03,'#1a1008',.12,.04,s*.09,head,{cast:false}); box(.05,.02,.03,'#1a1008',.13,.08,s*.09,head,{cast:false}); });
+ const ears=[]; [-1,1].forEach(s=>{ const e=new THREE.Group(); e.position.set(-.02,.09,s*.14); head.add(e); box(.13,.32,.05,d,0,-.16,0,e); box(.14,.08,.06,d,0,-.31,0,e,{cast:false}); e.userData.s=s; ears.push(e); });
+ const tail=new THREE.Group(); tail.position.set(-.3,.6,0); g.add(tail); box(.09,.08,.08,d,-.04,.02,0,tail,{rz:-.7});
+ const legs=[]; [[.22,.1],[.22,-.1],[-.22,.1],[-.22,-.1]].forEach(p=>{const l=new THREE.Group(); l.position.set(p[0],.32,p[1]); g.add(l); box(.08,.32,.08,c,0,-.16,0,l); box(.05,.2,.09,d,-.05,-.12,0,l,{cast:false}); box(.1,.05,.1,lt,.01,-.3,0,l,{cast:false}); legs.push(l);});
+ g.userData={head,tail,legs,ears,ph:0};
  return g;
 }
 
@@ -656,7 +660,7 @@ function updHUD(){
  $('#obj').textContent = n? 'Search the two wrecks by the shop: '+(t-n)+' of '+t+' spots done' : 'All searched! Go to bed on the trailer porch, and Dad will weld tonight.';
 }
 let sayT=0;
-function say(who,txt,ms){ $('#sayWho').textContent=who; $('#sayTxt').textContent=txt; const e=$('#say'); e.classList.remove('hide'); e.style.opacity=1; sayT=(ms||6000)/1000; if(who==='Dad')sfx('talk'); else if(who==='Rusty')sfx('bark'); }
+function say(who,txt,ms){ $('#sayWho').textContent=who; $('#sayTxt').textContent=txt; const e=$('#say'); e.classList.remove('hide'); e.style.opacity=1; sayT=(ms||6000)/1000; if(who==='Dad')sfx('talk'); else if(who==='Dusty')sfx('bark'); }
 
 /* ================= LOOT ================= */
 let paused=false, pendingDone=false;
@@ -788,7 +792,7 @@ function findTarget(){
  if(best) return {type:'spot',s:best};
  const near=(x,z,r)=>Math.hypot(pv.x-x,pv.z-z)<r;
  if(near(dad.position.x,dad.position.z,2.6)) return {type:'tap',label:'Talk to Dad',fn:talkDad};
- if(near(dv.x,dv.z,1.5)) return {type:'tap',label:'Pet Rusty',fn:()=>{say('Rusty',pick(['*wags whole back half*','*flops over for belly rubs*','*licks your hand. It smells like car grease now.*','Woof!']),3500); dog.userData.happy=2;}};
+ if(near(dv.x,dv.z,1.5)) return {type:'tap',label:'Pet Dusty',fn:()=>{say('Dusty',pick(['*wiggles his whole back end, since his tail is so short*','*flops his big floppy ears right in your lap*','*rolls over for belly rubs*','*licks your hand. It smells like car grease now.*','Woof!']),3500); dog.userData.happy=2;}};
  if(near(-12,15.9,1.7)) return {type:'tap',label:'Go to bed',fn:()=>{ if(remaining()[0]){ sfx('no'); say('Mom','Bed already? There\'s still '+remaining()[0]+' spots in those cars you haven\'t checked!',4500);} else nextDay(); }};
  if(near(21,29.4,2.2)||near(21,25.8,2.0)) return {type:'tap',label:'Look at the FOR SALE car',fn:()=>{ const p=franken.userData.pv; say('Dad','That\'s yesterday\'s job: the front of the '+PNAME[p.b]+' one welded onto the back of the '+PNAME[p.a]+' one.'+(p.a!==p.b?' Two-tone! Somebody\'ll love it.':' Can\'t even see the seam.')+' $1,850, runs good.',7000); }};
  if(near(17.6,-17,1.7)) return {type:'tap',label:'Swing on the tire swing',fn:mountSwing};
@@ -803,7 +807,7 @@ function mountSwing(){
  player.position.set(0,-SWL+.15-u.legH,-.4); player.rotation.set(0,0,0);
  if(Math.abs(sw.w)<.4) sw.w=sw.w>=0?.5:-.5;
  yaw=1.05; pitch=.22; dist=Math.max(dist,9);
- say('You',pick(['Here I go!','Rusty, push me!','Hold on tight...']),2200);
+ say('You',pick(['Here I go!','Dusty, push me!','Hold on tight...']),2200);
 }
 function hopOff(){
  const wp=new THREE.Vector3(); player.getWorldPosition(wp); riding=false; scene.add(player); player.position.copy(wp); player.rotation.set(0,0,0);
@@ -818,7 +822,7 @@ function rideStep(dt,ml){
   const p={x:fly.x,z:fly.z}; resolve(p,.33); fly.x=p.x; fly.z=p.z;
   u.parts.L[0].rotation.x=.5; u.parts.L[1].rotation.x=-.9; u.parts.A.forEach(a=>a.rotation.x=-2.9);
   if(fly.y<=0&&fly.vy<0){ pv.x=fly.x; pv.z=fly.z; const far=Math.hypot(pv.x-17.6,pv.z+17); fly=null; player.position.set(pv.x,0,pv.z);
-   if(far>3){ say('You',pick(['Nailed the landing!','Ten out of ten!','Did you SEE that, Rusty?']),2500); sfx('coin'); } }
+   if(far>3){ say('You',pick(['Nailed the landing!','Ten out of ten!','Did you SEE that, Dusty?']),2500); sfx('coin'); } }
   else { player.position.set(fly.x,fly.y,fly.z); player.rotation.y=pAng; }
   pr.classList.add('hide'); tap=false; return;
  }
@@ -919,7 +923,8 @@ function animDog(dt,follow){
   const p={x:dv.x,z:dv.z}; resolve(p,.3); dv.x=p.x; dv.z=p.z; }
  dog.position.set(dv.x,0,dv.z); dog.rotation.y=dv.a;
  u.ph+=dt*(spd>.1?spd*2.5:0); u.legs.forEach((l,i)=>l.rotation.z=Math.sin(u.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.6*Math.min(1,spd/3));
- u.happy=Math.max(0,(u.happy||0)-dt); u.tail.rotation.y=Math.sin(T*(u.happy?22:10))*.6; u.head.rotation.z=spd>.1?0:Math.sin(T*.7)*.1+.1;
+ u.happy=Math.max(0,(u.happy||0)-dt); u.tail.rotation.y=Math.sin(T*(u.happy?28:14))*.75; dog.rotation.x=u.happy?Math.sin(T*28)*.06:0;
+ const flop=spd>.1? .22+Math.sin(u.ph*2)*.2 : .04; u.ears.forEach(e=>{ e.rotation.x=-e.userData.s*flop; e.rotation.z=spd>.1? -.25 : 0; }); u.head.rotation.z=spd>.1?0:Math.sin(T*.7)*.1+.1;
 }
 if(location.search.includes('debug')) window.__dbg={tp:(x,z)=>{pv.x=x;pv.z=z;},hold:v=>{held=v;if(v)tap=true;},spots:()=>cars.map(c=>c.spots.map(s=>[s.k,+s.x.toFixed(2),+s.z.toFixed(2),s.done])),S:()=>S,look:(y,p)=>{yaw=y;pitch=p;},ride:()=>({riding,fly:!!fly,a:+sw.a.toFixed(2),amp:+swingAmp().toFixed(2),pv:[+pv.x.toFixed(1),+pv.z.toFixed(1)],wp:player&&player.getWorldPosition(new THREE.Vector3()).toArray().map(v=>+v.toFixed(2)),par:player&&player.parent===swing,vis:player&&player.visible}),key:(k,v)=>{keys[k]=v;},step:(n,dt)=>{const t=performance.now();for(let i=0;i<n;i++){update(dt||1/60);renderer.render(scene,cam);}renderer.getContext().finish();return (performance.now()-t)/n;}};
 function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; update(dt); renderer.render(scene,cam); requestAnimationFrame(frame); }
