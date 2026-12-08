@@ -479,16 +479,40 @@ const swing=new THREE.Group();
 // junk car shell on blocks
 let JUNK=null;
 
-/* --- Dad's truck + car hauler --- */
-{ const g=new THREE.Group(); g.position.set(20,0,3); g.rotation.y=-Math.PI/2; scene.add(g);
-  const tc='#6d2b20', t2='#d6d0c0';
-  box(5.2,.7,1.95,tc,0,.85,0,g); box(2,.9,1.9,tc,.75,1.65,0,g); box(1.94,.5,1.92,GLASS,.75,1.9,0,g,{cast:false}); box(2.04,.1,1.96,t2,.75,2.15,0,g);
-  box(1.6,.1,1.95,t2,1.95,1.23,0,g); box(.1,.6,1.95,'#999',2.62,.75,0,g); box(2.6,.7,.08,tc,-1.4,1.55,.95,g); box(2.6,.7,.08,tc,-1.4,1.55,-.95,g); box(.08,.7,1.95,tc,-2.62,1.55,0,g);
-  box(.3,.08,1.9,'#e8e0b0',2.62,1,0,g,{cast:false});
-  [[1.7,1],[1.7,-1],[-1.7,1],[-1.7,-1]].forEach(p=>{cyl(.42,.42,.3,'#1e1e1e',p[0],.42,p[1],g,14,{rx:Math.PI/2}); cyl(.22,.22,.32,'#aaa',p[0],.42,p[1],g,10,{rx:Math.PI/2});});
-  // hauler
-  box(6,.15,2.2,'#4b4f52',-6.3,.8,0,g); box(1.2,.08,.1,'#4b4f52',-3,.75,0,g); [[-6.9,1.1],[-6.9,-1.1],[-5.9,1.1],[-5.9,-1.1]].forEach(p=>cyl(.34,.34,.25,'#1e1e1e',p[0],.34,p[1],g,12,{rx:Math.PI/2}));
-  box(1.6,.06,.4,'#5a5e61',-9.9,.45,.7,g,{rz:.35}); box(1.6,.06,.4,'#5a5e61',-9.9,.45,-.7,g,{rz:.35});
+/* --- Dad's tow car: a brown '78 Ford LTD with the trunk cut off and a homemade boom --- */
+function stick(a,b,t,c,par){ const d=b.clone().sub(a), m=box(t,d.length(),t,c,0,0,0,par); m.position.copy(a).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); return m; }
+const TOW={x:16,z:6};
+{ const g=new THREE.Group(); g.position.set(TOW.x,0,TOW.z); g.rotation.y=-Math.PI/2; scene.add(g);
+  const br='#5b3a22', vin='#3b2616', chr='#cfd2d4', stl='#2e2e2e', V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  // long body, trunk cut off just behind the rear doors
+  box(4.45,.66,2.0,br,.65,.66,0,g); box(1.9,.06,1.9,shade(br,1.08),1.9,1.0,0,g,{cast:false});
+  box(4.4,.05,2.02,chr,.65,.86,0,g,{cast:false});
+  prism(-1.5,1.0,.99,.56,2.0,.5,.04,GLASS,g); box(2.0,.08,1.82,vin,-.48,1.58,0,g);
+  box(.06,.12,1.84,chr,.5,1.0,0,g,{cast:false});
+  // the cut: a welded steel plate where the trunk used to be
+  box(.06,1.18,2.0,'#6b6a64',-1.56,.9,0,g); box(.07,.04,2.02,'#c9cdd0',-1.56,1.48,0,g,{cast:false});
+  // big chrome front end with stacked headlights
+  box(.14,.24,2.08,chr,2.92,.46,0,g); box(.05,.36,1.0,chr,2.88,.78,0,g,{cast:false});
+  for(let i=0;i<7;i++) box(.02,.32,.03,'#5c5c5c',2.91,.78,-.42+i*.14,g,{cast:false});
+  [-1,1].forEach(s=>{ [.7,.88].forEach(y=>box(.04,.14,.3,new THREE.MeshLambertMaterial({color:'#fff6cc',emissive:'#5a5030'}),2.89,y,s*.72,g,{cast:false})); box(.03,.1,.12,'#e8902a',2.9,.5,s*.88,g,{cast:false}); });
+  box(.08,.05,.3,chr,2.6,1.03,0,g,{cast:false});
+  // hand-lettered doors
+  const tl=canvasTex(256,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#f4ead0';x.font='44px Bungee, Impact, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('TOWING',w/2,h/2+2);});
+  [-1,1].forEach(s=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.28),new THREE.MeshBasicMaterial({map:tl,transparent:true})); m.position.set(.3,.62,s*1.012); if(s<0) m.rotation.y=Math.PI; g.add(m); });
+  // amber beacon
+  cyl(.1,.1,.06,'#333',-.3,1.65,0,g,10); cyl(.08,.09,.14,new THREE.MeshLambertMaterial({color:'#ffae2a',emissive:'#7a4200'}),-.3,1.75,0,g,10);
+  // whitewall tires
+  [[1.95,1],[1.95,-1],[-.95,1],[-.95,-1]].forEach(p=>{ cyl(.37,.37,.26,'#1b1b1b',p[0],.37,p[1]*.92,g,16,{rx:Math.PI/2}); cyl(.27,.27,.28,'#eeeeea',p[0],.37,p[1]*.92,g,16,{rx:Math.PI/2}); cyl(.19,.19,.3,'#b9bec2',p[0],.37,p[1]*.92,g,10,{rx:Math.PI/2}); });
+  // homemade tow rig: frame rails, deck, winch, A-frame boom, cable, hook and wheel sling
+  [-.45,.45].forEach(z=>box(1.4,.14,.12,stl,-2.25,.48,z,g));
+  box(.9,.06,1.5,'#4a4a46',-2.0,.58,0,g); box(.5,.32,.7,'#a3342a',-1.85,.78,.35,g);
+  cyl(.13,.13,.6,'#d9a520',-1.85,.82,-.35,g,12,{rx:Math.PI/2});
+  stick(V(-2.35,.6,.6),V(-2.1,2.15,0),.09,stl,g); stick(V(-2.35,.6,-.6),V(-2.1,2.15,0),.09,stl,g);
+  stick(V(-1.75,.62,0),V(-2.1,2.15,0),.08,stl,g); stick(V(-2.1,2.15,0),V(-3.05,1.75,0),.1,stl,g);
+  box(.12,.12,.14,'#d9a520',-3.05,1.75,0,g); stick(V(-3.05,1.7,0),V(-3.05,.85,0),.025,'#9a9a9a',g);
+  const hk=new THREE.Mesh(new THREE.TorusGeometry(.07,.022,6,10,4.4),mat('#888')); hk.position.set(-3.05,.78,0); hk.rotation.z=1.2; g.add(hk);
+  box(.12,.1,1.7,stl,-2.95,.32,0,g); [-.55,.55].forEach(z=>box(.3,.08,.32,'#111',-3.0,.38,z,g));
+  stick(V(-2.85,.34,0),V(-2.4,.5,0),.08,stl,g);
   addCol(g,.05);
 }
 
@@ -781,7 +805,7 @@ setupDay();
 
 function nextDay(){
  paused=true; held=false; const f=$('#fade'); $('#fadeT').textContent='That night, sparks fly in the shop...'; $('#fadeS').textContent='Dad cuts both cars in half and welds the good ends together.'; f.classList.add('on'); sfx('talk');
- setTimeout(()=>{ S.day++; S.done=[]; save(); setupDay(); pv={x:-12,z:18.2}; pAng=Math.PI; yaw=0; $('#fadeT').textContent='Day '+S.day; $('#fadeS').textContent='Dad\'s truck is back from St. Louis with two more wrecks!'; },1600);
+ setTimeout(()=>{ S.day++; S.done=[]; save(); setupDay(); pv={x:-12,z:18.2}; pAng=Math.PI; yaw=0; $('#fadeT').textContent='Day '+S.day; $('#fadeS').textContent='Dad towed two more wrecks home from St. Louis with the old LTD!'; },1600);
  setTimeout(()=>{ f.classList.remove('on'); paused=false; morningLine(false); },3600);
 }
 
@@ -795,6 +819,7 @@ function findTarget(){
  if(near(dv.x,dv.z,1.5)) return {type:'tap',label:'Pet Dusty',fn:()=>{say('Dusty',pick(['*wiggles his whole back end, since his tail is so short*','*flops his big floppy ears right in your lap*','*rolls over for belly rubs*','*licks your hand. It smells like car grease now.*','Woof!']),3500); dog.userData.happy=2;}};
  if(near(-12,15.9,1.7)) return {type:'tap',label:'Go to bed',fn:()=>{ if(remaining()[0]){ sfx('no'); say('Mom','Bed already? There\'s still '+remaining()[0]+' spots in those cars you haven\'t checked!',4500);} else nextDay(); }};
  if(near(21,29.4,2.2)||near(21,25.8,2.0)) return {type:'tap',label:'Look at the FOR SALE car',fn:()=>{ const p=franken.userData.pv; say('Dad','That\'s yesterday\'s job: the front of the '+PNAME[p.b]+' one welded onto the back of the '+PNAME[p.a]+' one.'+(p.a!==p.b?' Two-tone! Somebody\'ll love it.':' Can\'t even see the seam.')+' $1,850, runs good.',7000); }};
+ if(near(TOW.x-1.6,TOW.z+.5,2.2)||near(TOW.x+1.6,TOW.z+.5,2.2)) return {type:'tap',label:"Look at Dad's tow car",fn:()=>say('You',pick(["Dad built this tow car himself! A brown '78 Ford LTD with the trunk cut off and a boom welded on the back.","Every wreck we ever searched rode home behind the old LTD.","No trunk, just a big hook. Best car in the whole county."]),6000)};
  if(near(17.6,-17,1.7)) return {type:'tap',label:'Swing on the tire swing',fn:mountSwing};
  return null;
 }
