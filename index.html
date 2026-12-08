@@ -248,6 +248,10 @@ function au(){ if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContex
 function tone(f,t,d,type,v){ if(!AC||muted)return; const o=AC.createOscillator(),g=AC.createGain(); o.type=type||'square'; o.frequency.value=f; const t0=AC.currentTime+t; g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(v||.05,t0+.01); g.gain.exponentialRampToValueAtTime(.0001,t0+d); o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0+d+.05); }
 function rustle(){ if(!AC||muted||!noiseBuf)return; const s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=rnd(1500,3500); f.Q.value=.8; const g=AC.createGain(); g.gain.value=.05; s.connect(f).connect(g).connect(AC.destination); s.start(); }
 function sfx(k,r){
+ if(!AC||muted) return;
+ if(k==='rattle'){ tone(rnd(520,940),0,.04,'square',.012); return; }
+ if(k==='crash'){ if(noiseBuf){ const s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1400; const g=AC.createGain(); g.gain.setValueAtTime(.3,AC.currentTime); g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.35); s.connect(f).connect(g).connect(AC.destination); s.start(); } tone(70,0,.3,'square',.06); tone(1400,0,.3,'triangle',.03); tone(1730,.04,.35,'triangle',.025); return; }
+ if(k==='boing'){ const o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime; o.type='sine'; o.frequency.setValueAtTime(170,t0); o.frequency.exponentialRampToValueAtTime(720,t0+.25); g.gain.setValueAtTime(.08,t0); g.gain.exponentialRampToValueAtTime(.001,t0+.35); o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0+.4); return; }
  if(k==='find'){ const base=[392,440,523,659][r]; const n=[2,3,4,6][r]; for(let i=0;i<n;i++) tone(base*Math.pow(1.26,i%4)*(i>=4?2:1),i*.08,.25,'square',.045); }
  else if(k==='coin'){ tone(988,0,.08,'square',.04); tone(1319,.07,.3,'square',.04); }
  else if(k==='talk'){ for(let i=0;i<4;i++) tone(rnd(140,190),i*.07,.06,'sawtooth',.025); }
@@ -452,7 +456,6 @@ const SHOP={x0:-12,x1:4,z0:-24,z1:-12};
   // workbench & tools
   box(5,.12,1,'#7a5a3a',-7.5,1,-23.3,g); [-9.8,-5.2].forEach(x=>box(.12,1,.9,'#5a4026',x,.5,-23.3,g)); addColBox(-10.2,-4.8,-23.9,-22.7);
   box(5,2,.06,'#b48d5a',-7.5,2.4,-23.85,g,{cast:false}); for(let i=0;i<7;i++) box(.08,.6,.04,pick(['#c33','#333','#2a62b8','#777']),-9.6+i*.7,2.5,-23.8,g,{cast:false});
-  box(.9,1.6,.7,'#c3302a',-1.5,.8,-23.4,g); box(.9,.04,.72,'#222',-1.5,1.2,-23.4,g); addColBox(-2,-1,-23.8,-23);
   // welding tanks
   cyl(.18,.18,1.5,'#2d6b3a',2.8,.75,-22.8,g,10); cyl(.15,.15,1.3,'#b8b8b8',3.25,.65,-22.6,g,10); addColBox(2.5,3.5,-23.1,-22.3);
   // hanging light
@@ -622,6 +625,79 @@ let player=null, pv={x:-12,z:18.2}, pAng=Math.PI, pSpeed=0;
 const dad=makePerson({s:1.32,pants:'#2f4a6e',shirt:'#3d5f8a',sleeve:'#3d5f8a',shoes:'#3a2a1a',skin:'#dca784',hair:'#4a3020',cap:'#2c5f2d',stache:true,glove:'#8a6a3a',belly:true});
 dad.position.set(-3.1,0,-16.5); dad.rotation.y=-2.4; scene.add(dad); addColBox(-3.5,-2.7,-16.9,-16.1);
 const dog=makeDog(); dog.position.set(-9.5,0,16.5); scene.add(dog); const dv={x:-9.5,z:16.5,a:0};
+
+/* ================= DAD'S BIG RED ROLLING TOOLBOX (it has a grudge against Sister) ================= */
+const TB={home:{x:-6.5,z:-14.4},x:-6.5,z:-14.4,yaw:0,state:'idle',t:0,next:30,tip:0,rt:0,drawers:[]};
+const tbG=new THREE.Group(), tbBody=new THREE.Group(); scene.add(tbG); tbG.add(tbBody); tbBody.position.z=.28;
+{ const R='#c4161c', R2='#d8262c', chr='#d7dadc', P=tbBody, d=.56;
+  box(.92,.95,d,R,0,.605,-d/2,P); box(.88,.5,d*.92,R,0,1.33,-d/2*.92,P); box(.9,.06,d*.94,shade(R,.75),0,1.61,-d/2*.94,P);
+  box(.96,.06,d+.04,'#3a3a3a',0,.13,-d/2,P);
+  [-1,1].forEach(sd=>{ box(.03,.5,.03,chr,sd*.49,.95,-.12,P,{cast:false}); box(.03,.03,.12,chr,sd*.49,.7,-.06,P,{cast:false}); box(.03,.03,.12,chr,sd*.49,1.2,-.06,P,{cast:false}); });
+  const drawer=(y,h)=>{ const g=new THREE.Group(); g.position.set(0,y,0); P.add(g); box(.82,h-.03,.03,R2,0,0,.015,g,{cast:false}); box(.56,.025,.03,chr,0,h/2-.05,.04,g,{cast:false}); TB.drawers.push(g); };
+  for(let i=0;i<4;i++) drawer(.27+i*.225,.22); for(let j=0;j<3;j++) drawer(1.19+j*.15,.14);
+  [[-.38,-.06],[.38,-.06],[-.38,-.5],[.38,-.5]].forEach(c=>{ cyl(.065,.065,.05,'#1b1b1b',c[0],.065,c[1],P,10,{rx:Math.PI/2}); box(.04,.05,.04,'#888',c[0],.11,c[1],P,{cast:false}); });
+}
+tbG.position.set(TB.x,0,TB.z);
+const stars=[]; for(let i=0;i<3;i++){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,color:'#ffe066',depthWrite:false,transparent:true})); sp.scale.setScalar(.35); sp.visible=false; scene.add(sp); stars.push(sp); }
+let squashT=0;
+function moveTB(nx,nz,sp,dt){ const p={x:TB.x+nx*sp*dt,z:TB.z+nz*sp*dt}; resolve(p,.5); TB.x=p.x; TB.z=p.z; }
+function faceTB(dx,dz,dt){ TB.yaw+=angD(TB.yaw,Math.atan2(dx,dz))*Math.min(1,dt*6); }
+function resetTB(){ TB.x=TB.home.x; TB.z=TB.home.z; TB.yaw=0; TB.state='idle'; TB.tip=0; TB.next=rnd(30,60); tbBody.rotation.x=0; tbG.rotation.set(0,0,0); tbG.position.set(TB.x,0,TB.z); }
+function squash(){
+ squashT=1.9; held=false; S.squashed=(S.squashed||0)+1; save();
+ say('You',pick(['OW! Not AGAIN!','Mom! The toolbox got me again!',"I'm okay! ...I'm okay.",'Somebody get this thing OFF me!']),3000);
+ setTimeout(()=>sfx('boing'),1600);
+ if(S.squashed>1&&Math.random()<.5) setTimeout(()=>say('Mom',"How many times do I have to tell you? Stay OFF your dad's toolbox!",4500),3300);
+}
+function tbCollide(p,r){
+ // the toolbox is solid: a box when standing, a long slab when it's lying on the ground (but not while Sister is squashed under it)
+ if(squashT>0) return;
+ const fallen=(TB.state==='down'||TB.state==='rise')&&TB.tip>.5;
+ const c=Math.cos(TB.yaw), sn=Math.sin(TB.yaw), dx=p.x-TB.x, dz=p.z-TB.z, lx=dx*c-dz*sn, lz=dx*sn+dz*c;
+ const x0=-.5, x1=.5, z0=fallen?.2:-.32, z1=fallen?1.95:.32;
+ const qx=clamp(lx,x0,x1), qz=clamp(lz,z0,z1), ex=lx-qx, ez=lz-qz, d2=ex*ex+ez*ez;
+ if(d2>=r*r) return;
+ let nx=lx, nz=lz;
+ if(d2>1e-8){ const d=Math.sqrt(d2); nx=qx+ex/d*r; nz=qz+ez/d*r; }
+ else { const m=Math.min(lx-x0,x1-lx,lz-z0,z1-lz); if(m===lx-x0) nx=x0-r; else if(m===x1-lx) nx=x1+r; else if(m===lz-z0) nz=z0-r; else nz=z1+r; }
+ p.x=TB.x+nx*c+nz*sn; p.z=TB.z-nx*sn+nz*c;
+}
+function updTB(dt){
+ TB.t+=dt;
+ const dx=pv.x-TB.x, dz=pv.z-TB.z, d=Math.hypot(dx,dz)||1, busy=riding||!!fly||paused;
+ if(TB.state==='idle'){
+  if(S.who==='sister'&&!busy&&squashT<=0){ TB.next-=dt; if(TB.next<=0&&d<32){ TB.state='chase'; TB.t=0; say('Uh oh',"Dad's big red rolling toolbox is coming after you! Run!",3500); } }
+ } else if(TB.state==='chase'){
+  if(!busy){ moveTB(dx/d,dz/d,Math.min(3.3,2.3+TB.t*.08),dt); faceTB(dx,dz,dt);
+   if(d<1.45){ TB.state='tip'; TB.tip=0; }
+   else if(TB.t>16){ TB.state='home'; say('You',pick(['Ha! Outran it!','Too slow, toolbox!','Go back in the shop where you belong!']),2600); } }
+ } else if(TB.state==='tip'){
+  TB.tip=Math.min(1,TB.tip+dt*2.2); tbBody.rotation.x=TB.tip*TB.tip*Math.PI/2;
+  if(TB.tip>=1){ TB.state='down'; TB.t=0; sfx('crash');
+   const c=Math.cos(TB.yaw), sn=Math.sin(TB.yaw), lx=dx*c-dz*sn, lz=dx*sn+dz*c;
+   if(!riding&&!fly&&lz>-.15&&lz<2.05&&Math.abs(lx)<.75) squash();
+   else say('You',pick(['Ha! Missed me!','Nope! Not today, toolbox!','Whoa, that was close!']),2500); }
+ } else if(TB.state==='down'){
+  if(TB.t>2.3) TB.state='rise';
+ } else if(TB.state==='rise'){
+  TB.tip=Math.max(0,TB.tip-dt*1.3); tbBody.rotation.x=TB.tip*TB.tip*Math.PI/2; if(TB.tip<=0) TB.state='home';
+ } else if(TB.state==='home'){
+  const hx=TB.home.x-TB.x, hz=TB.home.z-TB.z, hd=Math.hypot(hx,hz);
+  if(hd<.3){ TB.state='idle'; TB.next=rnd(40,80); } else { moveTB(hx/hd,hz/hd,2.2,dt); faceTB(hx,hz,dt); }
+ }
+ const moving=(TB.state==='chase'&&!busy)||TB.state==='home';
+ TB.drawers.forEach((dr,i)=>{ const tg=moving?(Math.sin(T*7+i*1.7)>.55?.16:0):(TB.state==='down'?.06+(i%2)*.14:0); dr.position.z+=(tg-dr.position.z)*Math.min(1,dt*10); });
+ if(moving){ TB.rt-=dt; if(TB.rt<=0){ TB.rt=.16; sfx('rattle'); } }
+ tbG.position.set(TB.x,0,TB.z); tbG.rotation.y=TB.yaw; tbG.rotation.z=moving?Math.sin(T*18)*.03:0;
+ // squashed flat, cartoon-style, with stars
+ if(squashT>0){
+  squashT-=dt; const k=squashT<.35?1-squashT/.35:0;
+  const sy=k? .22+.78*k+Math.sin(k*Math.PI)*.25 : .22, sxz=k? 1.35-.35*k : 1.35;
+  player.scale.set(sxz,sy,sxz);
+  stars.forEach((st,i)=>{ st.visible=squashT>.35; const a=T*5+i*2.1; st.position.set(pv.x+Math.cos(a)*.45,.55+Math.sin(T*8+i)*.05,pv.z+Math.sin(a)*.45); });
+  if(squashT<=0){ player.scale.set(1,1,1); stars.forEach(st=>st.visible=false); }
+ }
+}
 
 /* sparks in shop */
 const SPN=70, spPos=new Float32Array(SPN*3), spVel=[]; const spGeo=new THREE.BufferGeometry(); spGeo.setAttribute('position',new THREE.BufferAttribute(spPos,3));
@@ -805,7 +881,7 @@ setupDay();
 
 function nextDay(){
  paused=true; held=false; const f=$('#fade'); $('#fadeT').textContent='That night, sparks fly in the shop...'; $('#fadeS').textContent='Dad cuts both cars in half and welds the good ends together.'; f.classList.add('on'); sfx('talk');
- setTimeout(()=>{ S.day++; S.done=[]; save(); setupDay(); pv={x:-12,z:18.2}; pAng=Math.PI; yaw=0; $('#fadeT').textContent='Day '+S.day; $('#fadeS').textContent='Dad towed two more wrecks home from St. Louis with the old LTD!'; },1600);
+ setTimeout(()=>{ S.day++; S.done=[]; save(); setupDay(); resetTB(); pv={x:-12,z:18.2}; pAng=Math.PI; yaw=0; $('#fadeT').textContent='Day '+S.day; $('#fadeS').textContent='Dad towed two more wrecks home from St. Louis with the old LTD!'; },1600);
  setTimeout(()=>{ f.classList.remove('on'); paused=false; morningLine(false); },3600);
 }
 
@@ -862,7 +938,7 @@ function rideStep(dt,ml){
  tap=false;
 }
 const DAD=['Don\'t touch the cutting torch. I mean it.','If you find any keys, bring \'em to me.','Your mom says supper\'s at six. Meatloaf.','Smashed in the front, smashed in the back. Put \'em together and you got one good car!','Look at this seam. You can\'t even tell. That\'s craftsmanship.','Find anything good? Show me later.'];
-function talkDad(){ const [n]=remaining(); if(!n) say('Dad','Good haul today, '+kidWord()+'. Go on to bed. I\'ll have this one welded up by morning.',6000); else say('Dad',DAD[dadIdx++%DAD.length],5500); }
+function talkDad(){ const [n]=remaining(); if(S.who==='sister'&&Math.random()<.3){ say('Dad',"Stay off my big red toolbox, sis. You know what happened last time.",5500); return; } if(!n) say('Dad','Good haul today, '+kidWord()+'. Go on to bed. I\'ll have this one welded up by morning.',6000); else say('Dad',DAD[dadIdx++%DAD.length],5500); }
 
 /* ================= LOOP ================= */
 const tmpV=new THREE.Vector3(), ray=new THREE.Raycaster();
@@ -895,7 +971,7 @@ function update(dt){
 
  // movement
  let mx=0,mz=0;
- if(!paused){ if(keys.KeyW||keys.ArrowUp)mz+=1; if(keys.KeyS||keys.ArrowDown)mz-=1; if(keys.KeyA||keys.ArrowLeft)mx-=1; if(keys.KeyD||keys.ArrowRight)mx+=1; mx+=jx; mz-=jy; }
+ if(!paused&&squashT<=0){ if(keys.KeyW||keys.ArrowUp)mz+=1; if(keys.KeyS||keys.ArrowDown)mz-=1; if(keys.KeyA||keys.ArrowLeft)mx-=1; if(keys.KeyD||keys.ArrowRight)mx+=1; mx+=jx; mz-=jy; }
  const ml=Math.hypot(mx,mz); if(ml>1){mx/=ml;mz/=ml;}
  const run=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(jx,jy)>.95)?1.65:1;
  const sp=(S.who==='sister'?4.1:4.3)*run*Math.min(1,ml);
@@ -904,9 +980,9 @@ function update(dt){
  let vx=(fx*mz+rx*mx), vz=(fz*mz+rz*mx); const vl=Math.hypot(vx,vz);
  searching=null;
  const tg=(!paused)?findTarget():null; hl=tg&&tg.type==='spot'?tg.s:null;
- if(tg&&tg.type==='spot'&&held&&!paused){ searching=tg.s; }
+ if(tg&&tg.type==='spot'&&held&&!paused&&squashT<=0){ searching=tg.s; }
  if(vl>.01&&!searching){ vx/=vl; vz/=vl; pv.x+=vx*sp*dt; pv.z+=vz*sp*dt; const ta=Math.atan2(vx,vz); pAng+=angD(pAng,ta)*Math.min(1,dt*12); }
- resolve(pv,.33);
+ resolve(pv,.33); tbCollide(pv,.33);
  pSpeed=searching?0:sp*(vl>.01?1:0);
  // searching
  if(searching){
@@ -931,6 +1007,7 @@ function update(dt){
  if(!riding){ player.position.set(pv.x,0,pv.z); player.rotation.y=pAng; animPerson(player,pSpeed,dt,!!searching); }
  if(!pSpeed&&!searching){ const u=player.userData; u.parts.L.forEach(l=>l.rotation.x*=.8); u.parts.A.forEach(a=>a.rotation.x*=.8); }
  }
+ updTB(dt);
  animDog(dt,true);
  // camera
  const head= riding? tmpV.set(17.6,1.7,-17) : fly? tmpV.set(fly.x,fly.y+1.25,fly.z) : tmpV.set(pv.x,1.25,pv.z);
@@ -945,13 +1022,13 @@ function animDog(dt,follow){
  if(follow){ const tx=pv.x-Math.sin(pAng)*1.6+Math.cos(pAng)*.9, tz=pv.z-Math.cos(pAng)*1.6-Math.sin(pAng)*.9; const dx=tx-dv.x, dz=tz-dv.z, d=Math.hypot(dx,dz);
   if(d>.6){ spd=Math.min(6.5,d*2.2); dv.x+=dx/d*spd*dt; dv.z+=dz/d*spd*dt; const ta=Math.atan2(dx,dz)-Math.PI/2; dv.a+=angD(dv.a,ta)*Math.min(1,dt*8); }
   else { const ta=Math.atan2(pv.x-dv.x,pv.z-dv.z)-Math.PI/2; dv.a+=angD(dv.a,ta)*Math.min(1,dt*3); }
-  const p={x:dv.x,z:dv.z}; resolve(p,.3); dv.x=p.x; dv.z=p.z; }
+  const p={x:dv.x,z:dv.z}; resolve(p,.3); tbCollide(p,.3); dv.x=p.x; dv.z=p.z; }
  dog.position.set(dv.x,0,dv.z); dog.rotation.y=dv.a;
  u.ph+=dt*(spd>.1?spd*2.5:0); u.legs.forEach((l,i)=>l.rotation.z=Math.sin(u.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.6*Math.min(1,spd/3));
  u.happy=Math.max(0,(u.happy||0)-dt); u.tail.rotation.y=Math.sin(T*(u.happy?28:14))*.75; dog.rotation.x=u.happy?Math.sin(T*28)*.06:0;
  const flop=spd>.1? .22+Math.sin(u.ph*2)*.2 : .04; u.ears.forEach(e=>{ e.rotation.x=-e.userData.s*flop; e.rotation.z=spd>.1? -.25 : 0; }); u.head.rotation.z=spd>.1?0:Math.sin(T*.7)*.1+.1;
 }
-if(location.search.includes('debug')) window.__dbg={tp:(x,z)=>{pv.x=x;pv.z=z;},hold:v=>{held=v;if(v)tap=true;},spots:()=>cars.map(c=>c.spots.map(s=>[s.k,+s.x.toFixed(2),+s.z.toFixed(2),s.done])),S:()=>S,look:(y,p)=>{yaw=y;pitch=p;},ride:()=>({riding,fly:!!fly,a:+sw.a.toFixed(2),amp:+swingAmp().toFixed(2),pv:[+pv.x.toFixed(1),+pv.z.toFixed(1)],wp:player&&player.getWorldPosition(new THREE.Vector3()).toArray().map(v=>+v.toFixed(2)),par:player&&player.parent===swing,vis:player&&player.visible}),key:(k,v)=>{keys[k]=v;},step:(n,dt)=>{const t=performance.now();for(let i=0;i<n;i++){update(dt||1/60);renderer.render(scene,cam);}renderer.getContext().finish();return (performance.now()-t)/n;}};
+if(location.search.includes('debug')) window.__dbg={tp:(x,z)=>{pv.x=x;pv.z=z;},hold:v=>{held=v;if(v)tap=true;},spots:()=>cars.map(c=>c.spots.map(s=>[s.k,+s.x.toFixed(2),+s.z.toFixed(2),s.done])),S:()=>S,look:(y,p)=>{yaw=y;pitch=p;},tb:()=>({yaw:+TB.yaw.toFixed(3),state:TB.state,x:+TB.x.toFixed(1),z:+TB.z.toFixed(1),squashT:+squashT.toFixed(2),sy:+player.scale.y.toFixed(2)}),tbGo:()=>{TB.next=0;},ride:()=>({riding,fly:!!fly,a:+sw.a.toFixed(2),amp:+swingAmp().toFixed(2),pv:[+pv.x.toFixed(1),+pv.z.toFixed(1)],wp:player&&player.getWorldPosition(new THREE.Vector3()).toArray().map(v=>+v.toFixed(2)),par:player&&player.parent===swing,vis:player&&player.visible}),key:(k,v)=>{keys[k]=v;},step:(n,dt)=>{const t=performance.now();for(let i=0;i<n;i++){update(dt||1/60);renderer.render(scene,cam);}renderer.getContext().finish();return (performance.now()-t)/n;}};
 function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; update(dt); renderer.render(scene,cam); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 }

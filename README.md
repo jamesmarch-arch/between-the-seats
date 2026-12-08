@@ -23,6 +23,7 @@ Progress is saved in your browser.
 - 41 trinkets in four rarities: mixtapes, pogs, beepers, virtual pets, bag phones, class rings and more
 - Loose change fills the piggy bank; spend it on a flashlight, a magnet on a stick and a lucky rabbit's foot
 - Each night Dad welds the pair together, and the next morning it's for sale by the road
+- Watch out, Sister: Dad's big red rolling toolbox has it in for you. Every so often it rolls out of the shop after you and tips over. Outrun it or sidestep it!
 - Ride the tire swing: hold E to pump higher, then press a walk key to jump off and stick the landing
 
 ## Tech
