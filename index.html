@@ -586,7 +586,7 @@ function makePerson(o){
  box(.42*s,tH,.24*s,o.shirt,0,legH+tH/2,0,g);
  if(o.overall){ box(.3*s,tH*.6,.02,o.overall,0,legH+tH*.3,.125*s,g,{cast:false}); box(.42*s,.18*s,.25*s,o.overall,0,legH+.06*s,0,g); }
  if(o.belly) box(.44*s,tH*.5,.28*s,o.shirt,0,legH+tH*.32,0,g);
- [-1,1].forEach(d=>{ const p=new THREE.Group(); p.position.set(d*(.21*s+.065*s),legH+tH-.05*s,0); g.add(p); box(.13*s,.28*s,.14*s,o.sleeve||o.shirt,0,-.14*s,0,p); box(.11*s,.26*s,.12*s,o.glove||o.skin,0,-.4*s,0,p); parts.A.push(p); });
+ [-1,1].forEach(d=>{ const p=new THREE.Group(); p.position.set(d*(.21*s+.065*s),legH+tH-.05*s,0); g.add(p); if(o.tee){ box(.135*s,.15*s,.145*s,o.shirt,0,-.075*s,0,p); box(.115*s,.15*s,.125*s,o.skin,0,-.2*s,0,p); } else box(.13*s,.28*s,.14*s,o.sleeve||o.shirt,0,-.14*s,0,p); box(.11*s,.26*s,.12*s,o.glove||o.skin,0,-.4*s,0,p); parts.A.push(p); });
  const hy=legH+tH+hS/2+.02*s; const head=new THREE.Group(); head.position.y=hy; g.add(head);
  box(hS,hS,hS,o.skin,0,0,0,head);
  [-1,1].forEach(d=>box(.05*s,.06*s,.02,'#2b1d12',d*.09*s,.02*s,hS/2+.005,head,{cast:false}));
@@ -595,6 +595,15 @@ function makePerson(o){
  if(o.cap){ box(hS*1.1,hS*.28,hS*1.1,o.cap,0,hS*.55,0,head); box(hS*.9,.04*s,hS*.5,o.cap,0,hS*.43,hS*.7,head); }
  if(o.pony){ box(hS*1.1,hS*.75,hS*.25,o.hair,0,0,-hS*.45,head); [-1,1].forEach(d=>box(hS*.14,hS*.7,hS*.9,o.hair,d*hS*.53,0,-.04,head)); box(hS*.3,hS*.55,hS*.25,o.hair,0,hS*.05,-hS*.7,head,{rx:.4}); box(hS*.32,hS*.12,hS*.3,'#ff4f8b',0,hS*.32,-hS*.62,head); box(hS*1.04,hS*.18,hS*.15,o.hair,0,hS*.36,hS*.45,head); }
  if(o.stache) box(.2*s,.05*s,.03,o.hair,0,-.06*s,hS/2+.01,head,{cast:false});
+ if(o.shag){ // full head of long, unbrushed hair
+  const hr=o.hair, hr2=shade(o.hair,1.15), rr=mulberry(41);
+  box(hS*1.16,hS*.34,hS*1.14,hr,0,hS*.5,-.01,head);
+  [-1,1].forEach(d=>box(hS*.15,hS*.82,hS*.96,hr,d*hS*.57,0,-hS*.06,head));
+  box(hS*1.14,hS*1.15,hS*.22,hr,0,-hS*.16,-hS*.57,head);
+  for(let i=0;i<5;i++) box(hS*.25,hS*(.2+rr()*.14),hS*.1,i%2?hr2:hr,-hS*.42+i*hS*.21,hS*.3,hS*.5,head,{cast:false,rz:(rr()-.5)*.7});
+  for(let i=0;i<7;i++){ const a=rr()*Math.PI*2; box(hS*.12,hS*(.18+rr()*.15),hS*.12,i%2?hr2:hr,Math.cos(a)*hS*.45,hS*(.62+rr()*.1),Math.sin(a)*hS*.4-hS*.05,head,{cast:false,rx:(rr()-.5)*1.2,rz:(rr()-.5)*1.2}); }
+  [-1,1].forEach(d=>box(hS*.18,hS*.3,hS*.3,hr2,d*hS*.6,-hS*.42,-hS*.3,head,{cast:false,rz:d*.25}));
+ }
  g.userData={parts,head,ph:0,h:hy+hS/2,legH};
  return g;
 }
@@ -622,8 +631,34 @@ function makeDog(){
 
 /* ================= DYNAMIC: player, dad, dog ================= */
 let player=null, pv={x:-12,z:18.2}, pAng=Math.PI, pSpeed=0;
-const dad=makePerson({s:1.32,pants:'#2f4a6e',shirt:'#3d5f8a',sleeve:'#3d5f8a',shoes:'#3a2a1a',skin:'#dca784',hair:'#4a3020',cap:'#2c5f2d',stache:true,glove:'#8a6a3a',belly:true});
+const dad=makePerson({s:1.32,pants:'#3b5a86',shirt:'#f1efe8',tee:true,shoes:'#3a2a1a',skin:'#dca784',hair:'#4a3020',shag:true,stache:true,belly:true});
 dad.position.set(-3.1,0,-16.5); dad.rotation.y=-2.4; scene.add(dad); addColBox(-3.5,-2.7,-16.9,-16.1);
+/* Dad's smokes and his Pepsi: a cigarette with drifting smoke, a can in his left hand, spares on an upturned bucket */
+const DADX={};
+{ const u=dad.userData, s=1.32, hS=.4*s;
+  const can=new THREE.Group(); can.position.set(0,-.53*s,.07); u.parts.A[0].add(can);
+  cyl(.045,.045,.15,'#1d4fb0',0,0,0,can,12); cyl(.046,.046,.035,'#f4f4f4',0,.02,0,can,12,{cast:false}); cyl(.0465,.0465,.012,'#d3202a',0,.02,0,can,12,{cast:false}); cyl(.04,.04,.01,'#c9ccd0',0,.078,0,can,12,{cast:false});
+  const cig=new THREE.Group(); cig.position.set(.07,-.1*s,hS/2+.005); cig.rotation.y=.35; cig.rotation.x=.12; u.head.add(cig);
+  cyl(.016,.016,.15,'#f5f2ea',0,0,.075,cig,6,{rx:Math.PI/2,cast:false}); cyl(.017,.017,.04,'#d9a066',0,0,.018,cig,6,{rx:Math.PI/2,cast:false});
+  DADX.tipMat=new THREE.MeshLambertMaterial({color:'#4a2818',emissive:'#ff5a10'}); DADX.tip=cyl(.0175,.0175,.018,DADX.tipMat,0,0,.158,cig,6,{rx:Math.PI/2,cast:false});
+  const b=new THREE.Group(); b.position.set(-1.9,0,-15.6); scene.add(b);
+  cyl(.2,.17,.45,'#e8e2d0',0,.225,0,b,14);
+  // T-shirt chest pocket on his left side (easy reach for his right hand), where he keeps his smokes
+  { const px=.1*s, py=.6*s+.56*s*.74, pz=.12*s+.012;
+    box(.15,.15,.02,'#e2dfd5',px,py,pz,dad,{cast:false}); box(.152,.016,.022,'#d2cec2',px,py+.068,pz,dad,{cast:false});
+    box(.1,.12,.024,'#f6f4ee',px,py+.06,pz-.004,dad,{cast:false}); box(.102,.045,.026,'#c8102e',px,py+.1,pz-.004,dad,{cast:false}); }
+  cyl(.045,.045,.15,'#1d4fb0',.08,.527,.03,b,12); cyl(.046,.046,.035,'#f4f4f4',.08,.547,.03,b,12,{cast:false}); cyl(.0465,.0465,.012,'#d3202a',.08,.547,.03,b,12,{cast:false});
+  addColBox(-2.12,-1.68,-15.82,-15.38);
+  [[-2.6,-15.1],[-1.3,-16.3],[-3.9,-15.3],[-0.9,-15.2]].forEach(q=>{ const m=cyl(.05,.05,.03,'#1d4fb0',q[0],.02,q[1],null,10,{rx:Math.PI/2}); m.rotation.z=rnd(0,3); });
+}
+const smokeTex=canvasTex(64,64,x=>{const g=x.createRadialGradient(32,32,0,32,32,30);g.addColorStop(0,'rgba(235,235,232,.9)');g.addColorStop(1,'rgba(235,235,232,0)');x.fillStyle=g;x.fillRect(0,0,64,64);});
+const SMOKE=[]; for(let i=0;i<12;i++){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:0})); sp.visible=false; scene.add(sp); SMOKE.push({sp,life:0,vx:0}); }
+let smokeT=0; const tipW=new THREE.Vector3();
+function updSmoke(dt){
+ smokeT-=dt; if(smokeT<=0){ smokeT=.28; const o=SMOKE.find(q=>q.life<=0); if(o){ DADX.tip.getWorldPosition(tipW); o.sp.position.copy(tipW); o.life=2.6; o.vx=rnd(-.05,.05); o.sp.visible=true; } }
+ SMOKE.forEach(o=>{ if(o.life<=0) return; o.life-=dt; const k=1-o.life/2.6; o.sp.position.y+=.32*dt; o.sp.position.x+=(o.vx+Math.sin(T*1.3+o.life)*.06)*dt; o.sp.scale.setScalar(.06+k*.45); o.sp.material.opacity=.45*(1-k); if(o.life<=0) o.sp.visible=false; });
+ const f=.7+.3*Math.sin(T*3)+(Math.sin(T*.9)>.93?.6:0); DADX.tipMat.emissive.setRGB(f,.35*f,.05*f);
+}
 const dog=makeDog(); dog.position.set(-9.5,0,16.5); scene.add(dog); const dv={x:-9.5,z:16.5,a:0};
 
 /* ================= DAD'S BIG RED ROLLING TOOLBOX (it has a grudge against Sister) ================= */
@@ -937,7 +972,7 @@ function rideStep(dt,ml){
  if(amp<.4) sw.wheee=0;
  tap=false;
 }
-const DAD=['Don\'t touch the cutting torch. I mean it.','If you find any keys, bring \'em to me.','Your mom says supper\'s at six. Meatloaf.','Smashed in the front, smashed in the back. Put \'em together and you got one good car!','Look at this seam. You can\'t even tell. That\'s craftsmanship.','Find anything good? Show me later.'];
+const DAD=["*takes a drag* Don't you ever start smoking, you hear me? Nasty habit.","*cracks open another Pepsi* Ahh. Now THAT hits the spot.","Hand me that Pepsi off the bucket, would ya?",'Don\'t touch the cutting torch. I mean it.','If you find any keys, bring \'em to me.','Your mom says supper\'s at six. Meatloaf.','Smashed in the front, smashed in the back. Put \'em together and you got one good car!','Look at this seam. You can\'t even tell. That\'s craftsmanship.','Find anything good? Show me later.'];
 function talkDad(){ const [n]=remaining(); if(S.who==='sister'&&Math.random()<.3){ say('Dad',"Stay off my big red toolbox, sis. You know what happened last time.",5500); return; } if(!n) say('Dad','Good haul today, '+kidWord()+'. Go on to bed. I\'ll have this one welded up by morning.',6000); else say('Dad',DAD[dadIdx++%DAD.length],5500); }
 
 /* ================= LOOP ================= */
@@ -951,12 +986,13 @@ function update(dt){
    sw.w*=1-(riding?.06:.35)*dt; if(swingAmp()>1.05) sw.w*=.97;
    sw.a+=sw.w*dt; swing.rotation.x=sw.a;
    const sg=sw.w>=0?1:-1; if(sg!==sw.s){ sw.s=sg; if(riding&&swingAmp()>.3) sfx('creak'); } }
+ updSmoke(dt);
  if(window.__sheets) __sheets.forEach((s,i)=>{ s.rotation.x=Math.sin(T*2+i)*.18+.12; });
  clouds.position.x=(T*.8)%60;
  // dad welding when player not near
  const pd=player? Math.hypot(pv.x-dad.position.x,pv.z-dad.position.z) : 99;
  const welding=pd>6;
- const ua=dad.userData; ua.parts.A[1].rotation.x=welding? -1.1+Math.sin(T*9)*.05 : Math.sin(T*1.5)*.05; ua.parts.A[0].rotation.x=welding?-.6:0;
+ const ua=dad.userData; ua.parts.A[1].rotation.x=welding? -1.1+Math.sin(T*9)*.05 : Math.sin(T*1.5)*.05; const sp7=(T%7)/7, sip=!welding&&sp7>.78?Math.sin((sp7-.78)/.22*Math.PI):0; ua.parts.A[0].rotation.x=welding?-.6:-.35-sip*2.0; ua.parts.A[0].rotation.z=sip*.45; ua.head.rotation.x=-sip*.3;
  const tgtRot= welding? -2.4 : Math.atan2(pv.x-dad.position.x,pv.z-dad.position.z); dad.rotation.y+=angD(dad.rotation.y,tgtRot)*Math.min(1,dt*4);
  for(let i=0;i<SPN;i++){ const v=spVel[i]; let y=spPos[i*3+1];
   if(y<.03){ if(welding&&Math.random()<.35){ spPos[i*3]=WELD.x; spPos[i*3+1]=WELD.y; spPos[i*3+2]=WELD.z; v.set(rnd(-1.5,1.5),rnd(.5,2.5),rnd(.2,2)); } else { spPos[i*3+1]=-10; continue; } }
@@ -1028,7 +1064,7 @@ function animDog(dt,follow){
  u.happy=Math.max(0,(u.happy||0)-dt); u.tail.rotation.y=Math.sin(T*(u.happy?28:14))*.75; dog.rotation.x=u.happy?Math.sin(T*28)*.06:0;
  const flop=spd>.1? .22+Math.sin(u.ph*2)*.2 : .04; u.ears.forEach(e=>{ e.rotation.x=-e.userData.s*flop; e.rotation.z=spd>.1? -.25 : 0; }); u.head.rotation.z=spd>.1?0:Math.sin(T*.7)*.1+.1;
 }
-if(location.search.includes('debug')) window.__dbg={tp:(x,z)=>{pv.x=x;pv.z=z;},hold:v=>{held=v;if(v)tap=true;},spots:()=>cars.map(c=>c.spots.map(s=>[s.k,+s.x.toFixed(2),+s.z.toFixed(2),s.done])),S:()=>S,look:(y,p)=>{yaw=y;pitch=p;},tb:()=>({yaw:+TB.yaw.toFixed(3),state:TB.state,x:+TB.x.toFixed(1),z:+TB.z.toFixed(1),squashT:+squashT.toFixed(2),sy:+player.scale.y.toFixed(2)}),tbGo:()=>{TB.next=0;},ride:()=>({riding,fly:!!fly,a:+sw.a.toFixed(2),amp:+swingAmp().toFixed(2),pv:[+pv.x.toFixed(1),+pv.z.toFixed(1)],wp:player&&player.getWorldPosition(new THREE.Vector3()).toArray().map(v=>+v.toFixed(2)),par:player&&player.parent===swing,vis:player&&player.visible}),key:(k,v)=>{keys[k]=v;},step:(n,dt)=>{const t=performance.now();for(let i=0;i<n;i++){update(dt||1/60);renderer.render(scene,cam);}renderer.getContext().finish();return (performance.now()-t)/n;}};
+if(location.search.includes('debug')) window.__dbg={tp:(x,z)=>{pv.x=x;pv.z=z;},hold:v=>{held=v;if(v)tap=true;},spots:()=>cars.map(c=>c.spots.map(s=>[s.k,+s.x.toFixed(2),+s.z.toFixed(2),s.done])),S:()=>S,look:(y,p)=>{yaw=y;pitch=p;},tb:()=>({T:+T.toFixed(2),yaw:+TB.yaw.toFixed(3),state:TB.state,x:+TB.x.toFixed(1),z:+TB.z.toFixed(1),squashT:+squashT.toFixed(2),sy:+player.scale.y.toFixed(2)}),tbGo:()=>{TB.next=0;},ride:()=>({riding,fly:!!fly,a:+sw.a.toFixed(2),amp:+swingAmp().toFixed(2),pv:[+pv.x.toFixed(1),+pv.z.toFixed(1)],wp:player&&player.getWorldPosition(new THREE.Vector3()).toArray().map(v=>+v.toFixed(2)),par:player&&player.parent===swing,vis:player&&player.visible}),key:(k,v)=>{keys[k]=v;},step:(n,dt)=>{const t=performance.now();for(let i=0;i<n;i++){update(dt||1/60);renderer.render(scene,cam);}renderer.getContext().finish();return (performance.now()-t)/n;}};
 function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; update(dt); renderer.render(scene,cam); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 }
