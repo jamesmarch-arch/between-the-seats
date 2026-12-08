@@ -9,7 +9,7 @@ Before he does, the kids get to search the cars for treasure left behind by the 
 Open `index.html` in a browser, or play the GitHub Pages version.
 
 - **WASD / arrow keys** to walk, **Shift** to run
-- **Drag** to look around, **mouse wheel** to zoom
+- **Drag** (left or right mouse button) to look around, **mouse wheel** to zoom
 - **Hold E or Space** at a sparkle to search
 - **B** opens the treasure box
 - On phones: joystick to walk, press and hold the yellow card to search
@@ -23,6 +23,7 @@ Progress is saved in your browser.
 - 41 trinkets in four rarities: mixtapes, pogs, beepers, virtual pets, bag phones, class rings and more
 - Loose change fills the piggy bank; spend it on a flashlight, a magnet on a stick and a lucky rabbit's foot
 - Each night Dad welds the pair together, and the next morning it's for sale by the road
+- Ride the tire swing: hold E to pump higher, then press a walk key to jump off and stick the landing
 
 ## Tech
 

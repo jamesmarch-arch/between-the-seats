@@ -254,6 +254,7 @@ function sfx(k,r){
  else if(k==='bark'){ tone(420,0,.07,'sawtooth',.05); tone(320,.06,.1,'sawtooth',.04); }
  else if(k==='buy'){ tone(523,0,.1); tone(784,.1,.25); }
  else if(k==='no'){ tone(180,0,.18,'triangle',.06); }
+ else if(k==='creak'){ tone(118,0,.22,'sawtooth',.018); tone(96,.06,.18,'triangle',.02); }
 }
 
 /* ================= ICONS (canvas) ================= */
@@ -469,7 +470,10 @@ addColBox(6.1,8.9,-14.9,-12.4);
 // tire swing tree
 const swing=new THREE.Group();
 { tree(15,-17,1.5,'#3f7a2e'); addColBox(14.5,15.5,-17.5,-16.5); box(4,.3,.3,'#5a3f27',16.6,5.4,-17,null,{rz:.1});
-  swing.position.set(17.6,5.3,-17); scene.add(swing); box(.04,3.6,.04,'#c9b48a',0,-1.8,0,swing,{cast:false}); const t=new THREE.Mesh(new THREE.TorusGeometry(.45,.17,8,16),mat('#222')); t.position.y=-3.9; t.castShadow=true; swing.add(t); }
+  swing.position.set(17.6,5.3,-17); scene.add(swing); box(.045,2.6,.045,'#c9b48a',0,-1.3,0,swing,{cast:false}); box(.12,.08,.12,'#666',0,-2.6,0,swing,{cast:false});
+  const t=new THREE.Mesh(new THREE.TorusGeometry(.45,.17,8,18),mat('#222')); t.rotation.x=Math.PI/2; t.position.y=-3.9; t.castShadow=true; swing.add(t);
+  const top=new THREE.Vector3(0,-2.6,0), up=new THREE.Vector3(0,1,0);
+  for(let i=0;i<3;i++){ const a=Math.PI/2+i*Math.PI*2/3, d=new THREE.Vector3(Math.cos(a)*.45,-3.78,Math.sin(a)*.45).sub(top); const m=box(.025,d.length(),.025,'#8d8d8d',0,0,0,swing,{cast:false}); m.position.copy(top).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(up,d.clone().normalize()); } }
 // mailbox
 { box(.12,1.1,.12,'#6e5435',15.6,.55,34.6); box(.4,.4,.7,'#3a3a3a',15.6,1.25,34.6); box(.04,.25,.12,'#c33',15.82,1.45,34.4,null,{cast:false}); }
 // junk car shell on blocks
@@ -564,7 +568,7 @@ function makePerson(o){
  if(o.cap){ box(hS*1.1,hS*.28,hS*1.1,o.cap,0,hS*.55,0,head); box(hS*.9,.04*s,hS*.5,o.cap,0,hS*.43,hS*.7,head); }
  if(o.pony){ box(hS*1.1,hS*.75,hS*.25,o.hair,0,0,-hS*.45,head); [-1,1].forEach(d=>box(hS*.14,hS*.7,hS*.9,o.hair,d*hS*.53,0,-.04,head)); box(hS*.3,hS*.55,hS*.25,o.hair,0,hS*.05,-hS*.7,head,{rx:.4}); box(hS*.32,hS*.12,hS*.3,'#ff4f8b',0,hS*.32,-hS*.62,head); box(hS*1.04,hS*.18,hS*.15,o.hair,0,hS*.36,hS*.45,head); }
  if(o.stache) box(.2*s,.05*s,.03,o.hair,0,-.06*s,hS/2+.01,head,{cast:false});
- g.userData={parts,head,ph:0,h:hy+hS/2};
+ g.userData={parts,head,ph:0,h:hy+hS/2,legH};
  return g;
 }
 function animPerson(p,speed,dt,reach){
@@ -721,7 +725,11 @@ addEventListener('keydown',e=>{
  keys[k]=true;
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; if(e.code==='KeyE'||e.code==='Space') held=false; });
-addEventListener('blur',()=>{ for(const k in keys)keys[k]=false; held=false; });
+const releaseKeys=()=>{ for(const k in keys)keys[k]=false; held=false; };
+addEventListener('blur',releaseKeys);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) releaseKeys(); });
+// right-drag looks around too: no browser menu over the game (it would swallow key releases)
+addEventListener('contextmenu',e=>{ if(mode==='play'||e.target===cv){ e.preventDefault(); } });
 // camera drag
 const cv=renderer.domElement; let drag=null;
 cv.addEventListener('pointerdown',e=>{ au(); drag={id:e.pointerId,x:e.clientX,y:e.clientY}; cv.setPointerCapture(e.pointerId); });
@@ -783,10 +791,47 @@ function findTarget(){
  if(near(dv.x,dv.z,1.5)) return {type:'tap',label:'Pet Rusty',fn:()=>{say('Rusty',pick(['*wags whole back half*','*flops over for belly rubs*','*licks your hand. It smells like car grease now.*','Woof!']),3500); dog.userData.happy=2;}};
  if(near(-12,15.9,1.7)) return {type:'tap',label:'Go to bed',fn:()=>{ if(remaining()[0]){ sfx('no'); say('Mom','Bed already? There\'s still '+remaining()[0]+' spots in those cars you haven\'t checked!',4500);} else nextDay(); }};
  if(near(21,29.4,2.2)||near(21,25.8,2.0)) return {type:'tap',label:'Look at the FOR SALE car',fn:()=>{ const p=franken.userData.pv; say('Dad','That\'s yesterday\'s job: the front of the '+PNAME[p.b]+' one welded onto the back of the '+PNAME[p.a]+' one.'+(p.a!==p.b?' Two-tone! Somebody\'ll love it.':' Can\'t even see the seam.')+' $1,850, runs good.',7000); }};
- if(near(17.6,-17,1.6)) return {type:'tap',label:'Swing on the tire swing',fn:()=>{ swingKick=1.2; say('You','Wheeeee!',2000); }};
+ if(near(17.6,-17,1.7)) return {type:'tap',label:'Swing on the tire swing',fn:mountSwing};
  return null;
 }
-let dadIdx=0, swingKick=0;
+let dadIdx=0;
+/* tire swing: a real pendulum the kid can ride, pump and jump off */
+let riding=false, fly=null; const sw={a:0,w:0,s:1,wheee:0}, SWK=3, SWL=3.9;
+function swingAmp(){ const E=.5*sw.w*sw.w+SWK*(1-Math.cos(sw.a)); return Math.acos(clamp(1-E/SWK,-1,1)); }
+function mountSwing(){
+ riding=true; const u=player.userData; swing.add(player);
+ player.position.set(0,-SWL+.15-u.legH,-.4); player.rotation.set(0,0,0);
+ if(Math.abs(sw.w)<.4) sw.w=sw.w>=0?.5:-.5;
+ yaw=1.05; pitch=.22; dist=Math.max(dist,9);
+ say('You',pick(['Here I go!','Rusty, push me!','Hold on tight...']),2200);
+}
+function hopOff(){
+ const wp=new THREE.Vector3(); player.getWorldPosition(wp); riding=false; scene.add(player); player.position.copy(wp); player.rotation.set(0,0,0);
+ const vz=-SWL*Math.cos(sw.a)*sw.w, vy=SWL*Math.sin(sw.a)*sw.w;
+ fly={x:wp.x,y:wp.y,z:wp.z,vx:0,vz:clamp(vz,-7,7),vy:Math.max(2.2,vy*.8+2.2)};
+ pAng=Math.abs(vz)<.5?0:(vz>0?0:Math.PI); sw.w*=.7;
+}
+function rideStep(dt,ml){
+ searching=null; hl=null; pSpeed=0; const u=player.userData;
+ if(fly){
+  fly.vy-=14*dt; fly.x+=fly.vx*dt; fly.y+=fly.vy*dt; fly.z+=fly.vz*dt;
+  const p={x:fly.x,z:fly.z}; resolve(p,.33); fly.x=p.x; fly.z=p.z;
+  u.parts.L[0].rotation.x=.5; u.parts.L[1].rotation.x=-.9; u.parts.A.forEach(a=>a.rotation.x=-2.9);
+  if(fly.y<=0&&fly.vy<0){ pv.x=fly.x; pv.z=fly.z; const far=Math.hypot(pv.x-17.6,pv.z+17); fly=null; player.position.set(pv.x,0,pv.z);
+   if(far>3){ say('You',pick(['Nailed the landing!','Ten out of ten!','Did you SEE that, Rusty?']),2500); sfx('coin'); } }
+  else { player.position.set(fly.x,fly.y,fly.z); player.rotation.y=pAng; }
+  pr.classList.add('hide'); tap=false; return;
+ }
+ if(!paused&&ml>.5){ hopOff(); pr.classList.add('hide'); tap=false; return; }
+ const amp=swingAmp(), pump=held&&!paused, k=clamp(sw.w,-1.2,1.2);
+ u.parts.L.forEach(l=>l.rotation.x=-.45-k*(pump?.55:.2)); u.parts.A.forEach(a=>a.rotation.x=-2.8);
+ player.position.set(0,-SWL+.15-u.legH,-.4); player.rotation.set(-k*(pump?.25:.08),0,0);
+ if(!paused){ pr.classList.remove('hide'); $('#pk').textContent=touch?'Hold':'Hold E'; $('#pt').textContent='Pump to swing higher!'; $('#psub').textContent=touch?'Push the joystick to jump off':'Press a walk key to jump off'; $('#pbar').classList.remove('hide'); $('#pb').style.width=Math.min(100,amp/1.05*100).toFixed(0)+'%'; }
+ else pr.classList.add('hide');
+ if(amp>.85&&!sw.wheee){ sw.wheee=1; say('You',pick(['Wheeeee!','I can see the whole cornfield!','Higher! HIGHER!']),2200); }
+ if(amp<.4) sw.wheee=0;
+ tap=false;
+}
 const DAD=['Don\'t touch the cutting torch. I mean it.','If you find any keys, bring \'em to me.','Your mom says supper\'s at six. Meatloaf.','Smashed in the front, smashed in the back. Put \'em together and you got one good car!','Look at this seam. You can\'t even tell. That\'s craftsmanship.','Find anything good? Show me later.'];
 function talkDad(){ const [n]=remaining(); if(!n) say('Dad','Good haul today, '+kidWord()+'. Go on to bed. I\'ll have this one welded up by morning.',6000); else say('Dad',DAD[dadIdx++%DAD.length],5500); }
 
@@ -796,7 +841,11 @@ let T=0,last=performance.now(),rustleT=0,searching=null;
 function update(dt){
  T+=dt;
  // ambient animation
- swingKick*=Math.pow(.6,dt); swing.rotation.x=Math.sin(T*1.6)*(.12+swingKick*.5);
+ { const pump=riding&&held&&!paused; sw.w-=SWK*Math.sin(sw.a)*dt;
+   if(pump) sw.w+=(sw.w>=0?1:-1)*.42*dt; if(!riding) sw.w+=Math.sin(T*1.73)*.06*dt;
+   sw.w*=1-(riding?.06:.35)*dt; if(swingAmp()>1.05) sw.w*=.97;
+   sw.a+=sw.w*dt; swing.rotation.x=sw.a;
+   const sg=sw.w>=0?1:-1; if(sg!==sw.s){ sw.s=sg; if(riding&&swingAmp()>.3) sfx('creak'); } }
  if(window.__sheets) __sheets.forEach((s,i)=>{ s.rotation.x=Math.sin(T*2+i)*.18+.12; });
  clouds.position.x=(T*.8)%60;
  // dad welding when player not near
@@ -821,6 +870,7 @@ function update(dt){
  const ml=Math.hypot(mx,mz); if(ml>1){mx/=ml;mz/=ml;}
  const run=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(jx,jy)>.95)?1.65:1;
  const sp=(S.who==='sister'?4.1:4.3)*run*Math.min(1,ml);
+ if(riding||fly) rideStep(dt,ml); else {
  const fx=-Math.sin(yaw), fz=-Math.cos(yaw), rx=Math.cos(yaw), rz=-Math.sin(yaw);
  let vx=(fx*mz+rx*mx), vz=(fz*mz+rz*mx); const vl=Math.hypot(vx,vz);
  searching=null;
@@ -849,11 +899,12 @@ function update(dt){
  } else pr.classList.add('hide');
  tap=false;
  // player model
- player.position.set(pv.x,0,pv.z); player.rotation.y=pAng; animPerson(player,pSpeed,dt,!!searching);
+ if(!riding){ player.position.set(pv.x,0,pv.z); player.rotation.y=pAng; animPerson(player,pSpeed,dt,!!searching); }
  if(!pSpeed&&!searching){ const u=player.userData; u.parts.L.forEach(l=>l.rotation.x*=.8); u.parts.A.forEach(a=>a.rotation.x*=.8); }
+ }
  animDog(dt,true);
  // camera
- const head=tmpV.set(pv.x,1.25,pv.z);
+ const head= riding? tmpV.set(17.6,1.7,-17) : fly? tmpV.set(fly.x,fly.y+1.25,fly.z) : tmpV.set(pv.x,1.25,pv.z);
  const cp=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
  ray.set(head,cp); ray.far=dist; const hits=ray.intersectObjects(camBlock,false); const dd=hits.length?Math.max(1.2,hits[0].distance-.3):dist;
  cam.position.copy(head).addScaledVector(cp,dd); if(cam.position.y<.4)cam.position.y=.4; cam.lookAt(head);
@@ -870,7 +921,7 @@ function animDog(dt,follow){
  u.ph+=dt*(spd>.1?spd*2.5:0); u.legs.forEach((l,i)=>l.rotation.z=Math.sin(u.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.6*Math.min(1,spd/3));
  u.happy=Math.max(0,(u.happy||0)-dt); u.tail.rotation.y=Math.sin(T*(u.happy?22:10))*.6; u.head.rotation.z=spd>.1?0:Math.sin(T*.7)*.1+.1;
 }
-if(location.search.includes('debug')) window.__dbg={tp:(x,z)=>{pv.x=x;pv.z=z;},hold:v=>{held=v;if(v)tap=true;},spots:()=>cars.map(c=>c.spots.map(s=>[s.k,+s.x.toFixed(2),+s.z.toFixed(2),s.done])),S:()=>S,look:(y,p)=>{yaw=y;pitch=p;},step:(n,dt)=>{const t=performance.now();for(let i=0;i<n;i++){update(dt||1/60);renderer.render(scene,cam);}renderer.getContext().finish();return (performance.now()-t)/n;}};
+if(location.search.includes('debug')) window.__dbg={tp:(x,z)=>{pv.x=x;pv.z=z;},hold:v=>{held=v;if(v)tap=true;},spots:()=>cars.map(c=>c.spots.map(s=>[s.k,+s.x.toFixed(2),+s.z.toFixed(2),s.done])),S:()=>S,look:(y,p)=>{yaw=y;pitch=p;},ride:()=>({riding,fly:!!fly,a:+sw.a.toFixed(2),amp:+swingAmp().toFixed(2),pv:[+pv.x.toFixed(1),+pv.z.toFixed(1)],wp:player&&player.getWorldPosition(new THREE.Vector3()).toArray().map(v=>+v.toFixed(2)),par:player&&player.parent===swing,vis:player&&player.visible}),key:(k,v)=>{keys[k]=v;},step:(n,dt)=>{const t=performance.now();for(let i=0;i<n;i++){update(dt||1/60);renderer.render(scene,cam);}renderer.getContext().finish();return (performance.now()-t)/n;}};
 function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; update(dt); renderer.render(scene,cam); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 }
