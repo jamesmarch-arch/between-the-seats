@@ -50,6 +50,13 @@ button:disabled{opacity:.5;cursor:default}
 #cdesc{margin:12px 0 6px;font-size:17px}
 #ccash{font-weight:900;color:#1d7a3a;min-height:1.4em}
 #card button{margin-top:10px;width:100%}
+/* find reveal: the treasure flies out of the car to centre screen */
+#fly{position:fixed;inset:0;z-index:6;pointer-events:none;display:grid;place-items:center}
+#flyin{position:relative;display:grid;place-items:center;will-change:transform}
+#flyburst{position:absolute;width:min(560px,130vw);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(var(--rc,#ffc93c) 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%);opacity:0;animation:spin 6s linear infinite}
+#flyimg{position:relative;width:min(240px,55vw);height:min(240px,55vw);background:radial-gradient(circle,#fff8e2 0 52%,transparent 53%);border-radius:50%;filter:drop-shadow(4px 5px 0 rgba(43,29,18,.55))}
+#flyname{position:absolute;top:100%;margin-top:6px;white-space:nowrap;font-family:Bungee,sans-serif;font-size:clamp(20px,5.5vw,34px);color:#fff;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:3px 3px 0 var(--ink);opacity:0}
+@keyframes spin{to{transform:rotate(360deg)}}
 #book .sheet{width:min(820px,100%);padding:18px}
 .bhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .bhead h2{font-family:Bungee,sans-serif;font-weight:400;margin:0;font-size:clamp(22px,5vw,32px);line-height:1.05}
@@ -147,6 +154,8 @@ h3{font-family:Bungee,sans-serif;font-weight:400;font-size:20px;margin:18px 0 4p
     <button id="cok" type="button">Into the treasure box!</button>
   </div>
 </div>
+
+<div id="fly" class="hide" aria-hidden="true"><div id="flyin"><div id="flyburst"></div><img id="flyimg" alt=""><div id="flyname"></div></div></div>
 
 <div class="modal hide" id="book" role="dialog" aria-modal="true" aria-labelledby="bt">
   <div class="sheet">
@@ -836,12 +845,37 @@ function complete(s){
  const rp=$('#crar'); rp.textContent=RAR[it.r].n; rp.style.background=RAR[it.r].c;
  $('#cnew').classList.toggle('hide',!isNew); $('#cdesc').textContent=it.d; $('#ccash').textContent=parts.join(' ');
  save(); updHUD();
- held=false; paused=true; $('#card').classList.remove('hide'); $('#prompt').classList.add('hide');
- setTimeout(()=>$('#cok').focus(),50);
+ held=false; paused=true; $('#prompt').classList.add('hide');
  sfx('find',it.r); if(cash+change) setTimeout(()=>sfx('coin'),450);
  if(!remaining()[0]) pendingDone=true;
+ flyIn(it,new THREE.Vector3(s.mx,s.my,s.mz));
 }
+// The find flies out of the car spot, spinning, to centre screen with a sunburst, then the card opens.
+let flyAnims=[], flyTimer=0, cardAt=0;
+function flyIn(it,wp){
+ const v=wp.clone().project(cam);
+ const sx=clamp(v.x,-1.1,1.1)*innerWidth/2, sy=clamp(-v.y,-1.1,1.1)*innerHeight/2;
+ $('#flyimg').src=icon(it); $('#flyname').textContent=it.n.replace(/\s*\(.*\)$/,'')+'!';
+ $('#fly').style.setProperty('--rc',RAR[it.r].c);
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){ showCard(); return; }
+ $('#fly').classList.remove('hide');
+ const E='cubic-bezier(.2,.9,.3,1.25)';
+ flyAnims=[
+  $('#flyin').animate([{transform:`translate(${sx}px,${sy}px) scale(.12) rotate(-540deg)`},{transform:'translate(0,0) scale(1.12) rotate(8deg)',offset:.75},{transform:'translate(0,0) scale(1) rotate(0deg)'}],{duration:720,easing:E,fill:'forwards'}),
+  $('#flyburst').animate([{opacity:0},{opacity:0,offset:.5},{opacity:.85}],{duration:720,fill:'forwards'}),
+  $('#flyname').animate([{opacity:0,transform:'translateY(14px) scale(.6)'},{opacity:0,transform:'translateY(14px) scale(.6)',offset:.6},{opacity:1,transform:'none'}],{duration:900,easing:E,fill:'forwards'})
+ ];
+ flyTimer=setTimeout(showCard,1900);
+}
+function showCard(){
+ clearTimeout(flyTimer); flyAnims.forEach(a=>a.cancel()); flyAnims=[];
+ $('#fly').classList.add('hide');
+ $('#card').classList.remove('hide'); cardAt=performance.now();
+ setTimeout(()=>$('#cok').focus(),50);
+}
+const flying=()=>!$('#fly').classList.contains('hide');
 function closeCard(){
+ if(performance.now()-cardAt<450) return; // a held search key mustn't dismiss it the instant it opens
  $('#card').classList.add('hide'); paused=false;
  if(foundCount()===ITEMS.length && !S.allDone){ S.allDone=true; save(); say('Dad','You found one of EVERYTHING? That\'s the best treasure box in the whole county, '+kidWord()+'!',8000); }
  else if(pendingDone){ pendingDone=false; say('Dad','That\'s everything out of both of \'em? Good haul, '+kidWord()+'. Go on to bed. I\'ll be cutting and welding tonight.',7500); }
@@ -870,7 +904,9 @@ const keys={}; let held=false, tap=false, yaw=0, pitch=.42, dist=7.5;
 addEventListener('keydown',e=>{
  if(mode!=='play')return;
  const k=e.code;
- if(!$('#card').classList.contains('hide')){ if(k==='KeyE'||k==='Space'||k==='Enter'||k==='Escape'){e.preventDefault(); closeCard();} return; }
+ const ok=k==='KeyE'||k==='Space'||k==='Enter'||k==='Escape';
+ if(flying()){ if(ok){ e.preventDefault(); if(!e.repeat) showCard(); } return; }
+ if(!$('#card').classList.contains('hide')){ if(ok){ e.preventDefault(); if(!e.repeat) closeCard(); } return; }
  if(!$('#book').classList.contains('hide')){ if(k==='Escape'||k==='KeyB'){e.preventDefault(); closeBook();} return; }
  if(k==='KeyB'){ openBook(); return; }
  if(k==='KeyE'||k==='Space'){ e.preventDefault(); au(); if(!e.repeat){ tap=true; } held=true; }
@@ -880,6 +916,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{ keys[e.code]=false; if(e.code==='KeyE'||e.code==='Space') held=false; });
 const releaseKeys=()=>{ for(const k in keys)keys[k]=false; held=false; };
 addEventListener('blur',releaseKeys);
+addEventListener('pointerdown',()=>{ if(flying()) showCard(); });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) releaseKeys(); });
 // right-drag looks around too: no browser menu over the game (it would swallow key releases)
 addEventListener('contextmenu',e=>{ if(mode==='play'||e.target===cv){ e.preventDefault(); } });
