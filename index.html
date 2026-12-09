@@ -67,6 +67,8 @@ button:disabled{opacity:.5;cursor:default}
 #scrres{font-family:Bungee,sans-serif;font-size:clamp(20px,5.5vw,26px);min-height:1.3em;margin-top:6px}
 #scrres.win{color:#1d7a3a}#scrres.lose{color:var(--red)}
 #scr button{margin-top:8px;width:100%}
+#scr #scrlater{background:#fff8e6}
+.slot .scrbtn{min-height:34px;padding:4px 6px;margin-top:6px;font-size:12px;width:100%;background:var(--pink);color:#fff;box-shadow:2px 2px 0 var(--ink)}
 @media (prefers-reduced-motion:reduce){#scr .sheet{animation:none}}
 #book .sheet{width:min(820px,100%);padding:18px}
 .bhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -174,6 +176,7 @@ h3{font-family:Bungee,sans-serif;font-weight:400;font-size:20px;margin:18px 0 4p
     <div id="ticket"><canvas id="tbase" width="380" height="230"></canvas><canvas id="tcoat" width="380" height="230" aria-label="Silver scratch-off coating"></canvas></div>
     <div id="scrres" aria-live="polite"></div>
     <button id="scrall" type="button">Scratch it all</button>
+    <button id="scrlater" type="button">Save it for later</button>
   </div>
 </div>
 
@@ -270,6 +273,7 @@ const UPS=[
 const KEY='between-the-seats-v1';
 let S={who:null,day:1,money:0,found:{},ups:{},done:[],searched:0,started:false};
 try{const t=JSON.parse(localStorage.getItem(KEY)||'null'); if(t&&t.started) S=Object.assign(S,t);}catch(e){}
+if(S.tickets==null) S.tickets=S.found.scratch||0; // lottery tickets waiting to be scratched (old saves: every one found so far)
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 if(S.started){ const c=$('#cont'); c.textContent='Keep playing as '+(S.who==='sister'?'Sister':'Brother')+' (Day '+S.day+')'; c.classList.remove('hide'); }
 
@@ -872,8 +876,8 @@ function complete(s){
  sfx('find',it.r); if(cash+change) setTimeout(()=>sfx('coin'),450);
  if(!remaining()[0]) pendingDone=true;
  const scratch=it.id==='scratch';
- if(scratch) $('#scrwhere').textContent=$('#cwhere').textContent;
- flyIn(it,new THREE.Vector3(s.mx,s.my,s.mz), scratch? ()=>openScratch(parts) : showCard);
+ if(scratch){ S.tickets=(S.tickets||0)+1; save(); $('#scrwhere').textContent=$('#cwhere').textContent; }
+ flyIn(it,new THREE.Vector3(s.mx,s.my,s.mz), scratch? ()=>openScratch(parts,'find') : showCard);
 }
 // The find flies out of the car spot, spinning, to centre screen with a sunburst, then the card opens.
 let flyAnims=[], flyTimer=0, cardAt=0, flyNext=null;
@@ -914,10 +918,10 @@ $('#cok').onclick=closeCard;
 /* ================= SCRATCH-OFF ================= */
 // The lottery ticket comes home unscratched: rub the silver boxes (mouse, finger or "Scratch it all"). Three 7s wins the prize.
 const TW=380, TH=230, BOXES=[0,1,2,3].map(i=>({x:20+i*88-(i===3?-4:0),y:90,w:76,h:84}));
-const scr={on:false,done:false,at:0,w:0,syms:[],prize:0,parts:null,last:null,moves:0,snd:0};
+const scr={from:'find',on:false,done:false,at:0,w:0,syms:[],prize:0,parts:null,last:null,moves:0,snd:0};
 const tb=$('#tbase').getContext('2d'), tc=$('#tcoat').getContext('2d',{willReadFrequently:true});
-function openScratch(parts){
- scr.parts=parts; scr.done=false; scr.moves=0; scr.last=null;
+function openScratch(parts,from){
+ scr.parts=parts; scr.from=from; scr.done=false; scr.moves=0; scr.last=null;
  scr.w=pick([0,0,100,100,200,500]);
  scr.prize=scr.w||pick([100,200,500]);
  if(scr.w) scr.syms=['7','7','7'];
@@ -925,6 +929,7 @@ function openScratch(parts){
  drawTicket(); drawCoat();
  $('#tcoat').style.opacity=1; $('#scrres').textContent=''; $('#scrres').className='';
  $('#scrall').textContent='Scratch it all';
+ $('#scrlater').textContent= from==='book'? 'Not now' : 'Save it for later'; $('#scrlater').classList.remove('hide');
  $('#scr').classList.remove('hide'); scr.on=true; scr.at=performance.now();
  setTimeout(()=>$('#scrall').focus(),50);
 }
@@ -969,24 +974,29 @@ function checkScratch(){
 }
 function revealScratch(){
  if(scr.done) return; scr.done=true;
+ S.tickets=Math.max(0,(S.tickets||0)-1); save(); $('#scrlater').classList.add('hide');
  $('#tcoat').animate([{opacity:1},{opacity:0}],{duration:350,fill:'forwards'});
  const r=$('#scrres');
  if(scr.w){ r.textContent='WINNER! '+money(scr.w)+'!'; r.className='win'; sfx('find',3); setTimeout(()=>sfx('coin'),500); S.money+=scr.w; save(); updHUD(); }
  else { r.textContent=scr.syms.filter(s=>s==='7').length===2?'SO close! Aw, shucks.':'Not a winner. Aw.'; r.className='lose'; sfx('no'); }
  const note= scr.w? 'Scratched it off: WINNER! '+money(scr.w)+' for the piggy bank!' : 'Scratched it off... not a winner. Maybe next time.';
  $('#ccash').textContent=[note,...scr.parts].join(' ');
- $('#scrall').textContent='Into the treasure box!'; scr.at=performance.now();
+ $('#scrall').textContent= scr.from==='book'? 'Back to the treasure box' : 'Into the treasure box!'; scr.at=performance.now();
 }
 $('#tcoat').addEventListener('pointerdown',e=>{ if(scr.done)return; e.preventDefault(); $('#tcoat').setPointerCapture(e.pointerId); scr.last=null; scratchAt(tpos(e)); });
 $('#tcoat').addEventListener('pointermove',e=>{ if(scr.done||!$('#tcoat').hasPointerCapture(e.pointerId))return; scratchAt(tpos(e)); });
 ['pointerup','pointercancel'].forEach(ev=>$('#tcoat').addEventListener(ev,()=>{ scr.last=null; checkScratch(); }));
-$('#scrall').onclick=()=>{ if(!scr.done){ rustle(); revealScratch(); return; } if(performance.now()-scr.at<450) return; $('#scr').classList.add('hide'); scr.on=false; showCard(); };
+function leaveScratch(){ $('#scr').classList.add('hide'); scr.on=false; if(scr.from==='book') openBook(); else showCard(); }
+$('#scrall').onclick=()=>{ if(!scr.done){ rustle(); revealScratch(); return; } if(performance.now()-scr.at<450) return; leaveScratch(); };
+$('#scrlater').onclick=()=>{ if(scr.done) return; if(scr.from!=='book') $('#ccash').textContent=['Saved it in the treasure box to scratch later.',...scr.parts].join(' '); leaveScratch(); };
+// scratch a saved ticket from the treasure box
+$('#bgrid').addEventListener('click',e=>{ if(!e.target.closest('[data-scratch]')||!(S.tickets>0)) return; $('#book').classList.add('hide'); $('#scrwhere').textContent='From your treasure box'; openScratch([],'book'); });
 
 /* ================= BOOK ================= */
 function openBook(){
  paused=true; held=false;
- $('#bstats').textContent=foundCount()+' of '+ITEMS.length+' different treasures found · '+S.searched+' spots searched · Day '+S.day;
- $('#bgrid').innerHTML=ITEMS.map(it=>{ const n=S.found[it.id]; return n? `<div class="slot"><span class="n">×${n}</span><img src="${icon(it)}" alt="">${it.n}<span class="dot" style="background:${RAR[it.r].c}" title="${RAR[it.r].n}"></span></div>` : `<div class="slot no"><img src="${icon(it,true)}" alt="">???<span class="dot" style="background:${RAR[it.r].c}" title="${RAR[it.r].n}"></span></div>`; }).join('');
+ $('#bstats').textContent=foundCount()+' of '+ITEMS.length+' different treasures found · '+S.searched+' spots searched · Day '+S.day+(S.tickets>0?' · '+S.tickets+' lottery ticket'+(S.tickets>1?'s':'')+' to scratch!':'');
+ $('#bgrid').innerHTML=ITEMS.map(it=>{ const n=S.found[it.id]; return n? `<div class="slot"><span class="n">×${n}</span><img src="${icon(it)}" alt="">${it.n}<span class="dot" style="background:${RAR[it.r].c}" title="${RAR[it.r].n}"></span>${it.id==='scratch'&&S.tickets>0?`<button class="scrbtn" type="button" data-scratch>Scratch one! (${S.tickets} left)</button>`:''}</div>` : `<div class="slot no"><img src="${icon(it,true)}" alt="">???<span class="dot" style="background:${RAR[it.r].c}" title="${RAR[it.r].n}"></span></div>`; }).join('');
  renderUps(); $('#book').classList.remove('hide'); setTimeout(()=>$('#bClose').focus(),50);
 }
 function renderUps(){
@@ -1006,7 +1016,7 @@ addEventListener('keydown',e=>{
  const k=e.code;
  const ok=k==='KeyE'||k==='Space'||k==='Enter'||k==='Escape';
  if(flying()){ if(ok){ e.preventDefault(); if(!e.repeat) endFly(); } return; }
- if(!$('#scr').classList.contains('hide')){ if(ok){ e.preventDefault(); if(!e.repeat && performance.now()-scr.at>450) $('#scrall').click(); } return; }
+ if(!$('#scr').classList.contains('hide')){ if(ok){ e.preventDefault(); if(!e.repeat && performance.now()-scr.at>450) (k==='Escape'&&!scr.done? $('#scrlater') : $('#scrall')).click(); } return; }
  if(!$('#card').classList.contains('hide')){ if(ok){ e.preventDefault(); if(!e.repeat) closeCard(); } return; }
  if(!$('#book').classList.contains('hide')){ if(k==='Escape'||k==='KeyB'){e.preventDefault(); closeBook();} return; }
  if(k==='KeyB'){ openBook(); return; }
