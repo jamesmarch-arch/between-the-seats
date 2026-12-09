@@ -927,7 +927,8 @@ function openScratch(parts,from){
  if(scr.w) scr.syms=['7','7','7'];
  else { const n7=pick([0,1,2,2]), other=['$','★','♥','♣']; scr.syms=[0,1,2].map(i=>i<n7?'7':pick(other)).sort(()=>Math.random()-.5); }
  drawTicket(); drawCoat();
- $('#tcoat').style.opacity=1; $('#scrres').textContent=''; $('#scrres').className='';
+ // the last ticket's fade-out holds opacity 0 until cancelled
+ if(scr.fade){ scr.fade.cancel(); scr.fade=null; } $('#scrres').textContent=''; $('#scrres').className='';
  $('#scrall').textContent='Scratch it all';
  $('#scrlater').textContent= from==='book'? 'Not now' : 'Save it for later'; $('#scrlater').classList.remove('hide');
  $('#scr').classList.remove('hide'); scr.on=true; scr.at=performance.now();
@@ -975,7 +976,7 @@ function checkScratch(){
 function revealScratch(){
  if(scr.done) return; scr.done=true;
  S.tickets=Math.max(0,(S.tickets||0)-1); save(); $('#scrlater').classList.add('hide');
- $('#tcoat').animate([{opacity:1},{opacity:0}],{duration:350,fill:'forwards'});
+ scr.fade=$('#tcoat').animate([{opacity:1},{opacity:0}],{duration:350,fill:'forwards'});
  const r=$('#scrres');
  if(scr.w){ r.textContent='WINNER! '+money(scr.w)+'!'; r.className='win'; sfx('find',3); setTimeout(()=>sfx('coin'),500); S.money+=scr.w; save(); updHUD(); }
  else { r.textContent=scr.syms.filter(s=>s==='7').length===2?'SO close! Aw, shucks.':'Not a winner. Aw.'; r.className='lose'; sfx('no'); }
